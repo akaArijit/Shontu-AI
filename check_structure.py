@@ -1,6 +1,0 @@
-content = open(r'C:\Users\ariji\Desktop\Shontu AI\mfd-dashboard\apps\web\src\components\BenchmarkClient.tsx', 'r', encoding='utf-8').read()
-lines = content.split('\n')
-print(f'Total lines: {len(lines)}')
-print(f'Line 130: {repr(lines[129])}')
-print(f'Line 131: {repr(lines[130])}')
-print(f'Line 132: {repr(lines[131])}')
