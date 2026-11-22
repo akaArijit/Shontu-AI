@@ -1,7 +1,5 @@
 "use client";
 
-console.log('[BenchmarkClient] Module loaded');
-
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AppNav from "@/components/AppNav";
@@ -290,6 +288,7 @@ function sourceLabel(source: string): string {
 }
 
 export default function BenchmarkClient() {
+  console.log('[BenchmarkClient] Component body executing');
   const [mappings, setMappings] = useState<BenchmarkMappingResponse | null>(null);
   const [levels, setLevels] = useState<BenchmarkLevelsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -304,13 +303,9 @@ export default function BenchmarkClient() {
   const [bulkBenchmark, setBulkBenchmark] = useState("");
   const [unmappedSelected, setUnmappedSelected] = useState<Set<number>>(new Set());
   const [unmappedBulkBenchmark, setUnmappedBulkBenchmark] = useState("");
-  const [isHydrated, setIsHydrated] = useState(false);
-  
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
 
   const load = useCallback(async (showSpinner = true) => {
+    console.log('[BenchmarkClient] load() called');
     if (showSpinner) setLoading(true);
     try {
       // Use Promise.race with a timeout since API doesn't support AbortSignal
@@ -343,6 +338,7 @@ export default function BenchmarkClient() {
   }, []);
 
   useEffect(() => {
+    console.log('[BenchmarkClient] useEffect running, calling load()');
     void load();
   }, [load]);
 
@@ -646,11 +642,7 @@ export default function BenchmarkClient() {
         </div>
       )}
 
-      {!isHydrated ? (
-        <div className="panel p-10 text-center text-sm text-parchment-400">
-          Hydrating component...
-        </div>
-      ) : loading && !mappings ? (
+      {loading && !mappings ? (
         <div className="panel p-10 text-center text-sm text-parchment-400">
           Loading local benchmark settings...
         </div>

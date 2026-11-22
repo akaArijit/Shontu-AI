@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import BenchmarkClient from "@/components/BenchmarkClient";
 
 export const metadata: Metadata = {
@@ -11,9 +10,5 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function BenchmarksPage() {
-  return (
-    <Suspense fallback={<div className="panel p-10 text-center text-sm text-parchment-400">Loading...</div>}>
-      <BenchmarkClient />
-    </Suspense>
-  );
+  return <BenchmarkClient />;
 }
