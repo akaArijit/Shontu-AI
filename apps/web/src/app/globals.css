@@ -135,4 +135,19 @@ body {
   .field {
     @apply rounded-lg border border-warm-100/15 bg-ink-900 text-parchment-100 transition-colors duration-150 hover:border-warm-100/25 focus:border-copper-400/55 focus:outline-none focus:ring-2 focus:ring-copper-400/15;
   }
+
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-slide-up {
+    animation: slide-up 0.3s ease-out forwards;
+  }
 }

@@ -2120,6 +2120,79 @@ def _clear_snapshot(db: Session) -> None:
     db.flush()
 
 
+def _preserve_scheme_benchmarks(db: Session) -> dict[str, dict[str, Any]]:
+    """
+    Preserve all SchemeBenchmark mappings before clearing snapshot.
+
+    Returns a dict keyed by normalized_scheme_name.
+    If multiple benchmarks exist for the same scheme name, the reviewed one takes precedence.
+    The value contains all fields needed to restore the mapping.
+    """
+    preserved = {}
+    for item in db.scalars(select(SchemeBenchmark)):
+        norm_name = item.normalized_scheme_name
+        if norm_name not in preserved or item.status == "reviewed":
+            # Prefer reviewed mappings over auto/needs_review
+            preserved[norm_name] = {
+                "benchmark_name": item.benchmark_name,
+                "normalized_scheme_name": item.normalized_scheme_name,
+                "status": item.status,
+                "source": item.source,
+                "notes": item.notes,
+                "updated_at": item.updated_at,
+            }
+    return preserved
+
+
+def _restore_scheme_benchmarks(
+    db: Session,
+    preserved: dict[str, dict[str, Any]],
+    new_schemes: dict[str, Scheme]
+) -> int:
+    """
+    Restore SchemeBenchmark mappings after new schemes are created.
+
+    Matches preserved mappings to new schemes by normalized_scheme_name.
+    Returns count of restored mappings.
+    """
+    restored_count = 0
+
+    for norm_name, data in preserved.items():
+        # Find the new scheme by normalized_name
+        new_scheme = new_schemes.get(norm_name)
+        if new_scheme is None:
+            # Scheme no longer exists in the new import - skip
+            continue
+
+        # Check if mapping already exists for this scheme
+        existing = db.scalars(
+            select(SchemeBenchmark).where(SchemeBenchmark.scheme_id == new_scheme.id)
+        ).first()
+
+        if existing:
+            # Update existing mapping
+            existing.benchmark_name = data["benchmark_name"]
+            existing.normalized_scheme_name = data["normalized_scheme_name"]
+            existing.status = data["status"]
+            existing.source = data["source"]
+            existing.notes = data["notes"]
+            existing.updated_at = data["updated_at"]
+        else:
+            # Create new mapping
+            db.add(SchemeBenchmark(
+                scheme_id=new_scheme.id,
+                benchmark_name=data["benchmark_name"],
+                normalized_scheme_name=data["normalized_scheme_name"],
+                status=data["status"],
+                source=data["source"],
+                notes=data["notes"],
+                updated_at=data["updated_at"],
+            ))
+        restored_count += 1
+
+    return restored_count
+
+
 def confirm_import(db: Session, import_id: str) -> dict[str, Any]:
     path, plan = _load_plan(import_id)
     if plan.get("status") == "confirmed":
@@ -2130,13 +2203,9 @@ def confirm_import(db: Session, import_id: str) -> dict[str, Any]:
     report_date = date.fromisoformat(plan["report_date"])
     files = plan["files"]
     counts = plan["counts"]
-    previous_reviews = {
-        item.normalized_scheme_name: item.benchmark_name
-        for item in db.scalars(
-            select(SchemeBenchmark).where(SchemeBenchmark.status == "reviewed")
-        )
-        if item.benchmark_name
-    }
+
+    # Preserve all scheme benchmark mappings before clearing snapshot
+    preserved_mappings = _preserve_scheme_benchmarks(db)
 
     try:
         _clear_snapshot(db)
@@ -2255,25 +2324,34 @@ def confirm_import(db: Session, import_id: str) -> dict[str, Any]:
             schemes[item["name_key"]] = scheme
         db.flush()
 
+        # Build scheme lookup by normalized_name for restoration
+        schemes_by_normalized = {s.normalized_name: s for s in schemes.values()}
+
+        # Restore preserved mappings
+        _restore_scheme_benchmarks(db, preserved_mappings, schemes_by_normalized)
+
+        # Create mappings for schemes that don't have preserved mappings
+        # Use the benchmark_name from the plan (auto-suggested)
         for item in plan["schemes"]:
             scheme = schemes[item["name_key"]]
-            preserved_review = previous_reviews.get(item["normalized_name"])
-            mapping_status = "reviewed" if preserved_review else "needs_review"
-            benchmark_name = preserved_review or item["benchmark_name"]
-            db.add(
-                SchemeBenchmark(
-                    scheme_id=scheme.id,
-                    benchmark_name=benchmark_name,
-                    normalized_scheme_name=item["normalized_name"],
-                    status=mapping_status,
-                    source="manual" if preserved_review else "auto",
-                    notes=(
-                        "Reviewed mapping preserved from the local database."
-                        if preserved_review
-                        else "Automatic sample mapping. Review before relying on it."
-                    ),
-                )
-            )
+            norm_name = item["normalized_name"]
+            if norm_name in preserved_mappings:
+                # Already restored, skip
+                continue
+
+            # Create new mapping with the auto-suggested benchmark
+            benchmark_name = item["benchmark_name"]
+            # All auto mappings start as "needs_review" - user must review them
+            # Even "Other / Unmapped" should be reviewed by the user
+            status = "needs_review"
+            db.add(SchemeBenchmark(
+                scheme_id=scheme.id,
+                benchmark_name=benchmark_name,
+                normalized_scheme_name=item["normalized_name"],
+                status=status,
+                source="auto",
+                notes="Automatic sample mapping. Review before relying on it.",
+            ))
         db.flush()
         mapping_needs_review = sum(
             1

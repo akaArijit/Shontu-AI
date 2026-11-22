@@ -29,6 +29,7 @@ from mfd_dashboard.benchmark_data import (
     refresh_benchmark_levels,
 )
 from mfd_dashboard.benchmark_graph import get_benchmark_graph
+from mfd_dashboard.client_benchmark import get_client_benchmark_comparison
 from mfd_dashboard.benchmark_mappings import (
     accept_benchmark_suggestions,
     apply_mapping_import,
@@ -208,6 +209,11 @@ def business_review(
 @router.get("/benchmark-graph")
 def benchmark_graph(db: Session = Depends(get_db)) -> dict:
     return get_benchmark_graph(db)
+
+
+@router.get("/client-benchmark")
+def client_benchmark(db: Session = Depends(get_db)) -> dict:
+    return get_client_benchmark_comparison(db)
 
 
 @router.get("/benchmarks")

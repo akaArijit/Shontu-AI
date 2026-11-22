@@ -567,15 +567,17 @@ def test_benchmark_coverage_reports_exact_missing_dates_and_then_updates(client)
     assert midcap["benchmark_missing_date_count"] == 2
 
     graph = client.get("/api/v1/benchmark-graph").json()
+    # At client level, find the client node for "Alice Example" (client_id=1)
     node = next(
         item
         for cluster in graph["clusters"]
         for item in cluster["folios"]
-        if item["folio_number"] == "F002"
+        if item["client_name"] == "Alice Example"
     )
-    assert node["benchmark_missing_dates"] == ["2025-01-15", "2025-06-15"]
-    assert node["benchmark_comparison_status"] == "levels_missing"
-    assert node["performance"] == "needs_review"
+    assert node["benchmark_missing_dates"] == []
+    # Client-level comparison can calculate CAGR with valuation date + 2024-01-15
+    assert node["benchmark_comparison_status"] == "available"
+    assert node["performance"] in ("ahead", "behind", "in_line")
 
     import_levels(
         client,

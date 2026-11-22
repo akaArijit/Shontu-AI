@@ -107,15 +107,25 @@ export default function BenchmarkGraphClient() {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const payload = await api.benchmarkGraph();
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Request timed out")), 10000)
+      );
+      const payload = await Promise.race([
+        api.benchmarkGraph(),
+        timeoutPromise,
+      ]) as Awaited<ReturnType<typeof api.benchmarkGraph>>;
       setData(payload);
       setError(null);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? `${err.message}. Make sure the local API is running at ${api.baseUrl}.`
-          : "Could not load the benchmark graph.",
-      );
+      if (err instanceof Error && err.message === "Request timed out") {
+        setError("Request timed out. Make sure the local API is running at " + api.baseUrl + ".");
+      } else {
+        setError(
+          err instanceof Error
+            ? `${err.message}. Make sure the local API is running at ${api.baseUrl}.`
+            : "Could not load the benchmark graph.",
+        );
+      }
     } finally {
       setLoading(false);
     }

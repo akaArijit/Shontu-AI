@@ -58,6 +58,11 @@ async function parseResponse<T>(response: Response): Promise<T> {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     cache: "no-store",
+    headers: {
+      "Accept": "application/json",
+      "Origin": "http://127.0.0.1:3000",
+      ...init?.headers,
+    },
     ...init,
   });
   return parseResponse<T>(response);

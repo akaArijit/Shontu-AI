@@ -528,11 +528,12 @@ def test_bulk_mapping_220_folios_keeps_graph_consistent(client):
     assert payload["summary"]["reviewed"] == 14
 
     graph = client.get("/api/v1/benchmark-graph").json()
-    assert graph["summary"]["folios"] == 220
+    # 20 clients in the large import
+    assert graph["summary"]["folios"] == 20
     nifty = next(
         item for item in graph["clusters"] if item["name"] == "Nifty 50 TRI"
     )
-    assert len(nifty["folios"]) == 220
+    assert len(nifty["folios"]) == 20
     assert all(
         cluster["name"] != "Other / Unmapped" or not cluster["folios"]
         for cluster in graph["clusters"]

@@ -1,0 +1,15 @@
+import sqlite3
+conn = sqlite3.connect('data/local/mfd.sqlite3')
+cursor = conn.cursor()
+cursor.execute('SELECT name FROM sqlite_master WHERE type="table"')
+tables = cursor.fetchall()
+print('Tables:', tables)
+cursor.execute('SELECT * FROM scheme_benchmarks')
+rows = cursor.fetchall()
+print(f'Total mappings: {len(rows)}')
+for row in rows[:10]:
+    print(row)
+cursor.execute('PRAGMA table_info(scheme_benchmarks)')
+cols = cursor.fetchall()
+print('Columns:', [c[1] for c in cols])
+conn.close()

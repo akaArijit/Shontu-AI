@@ -1,5 +1,7 @@
 "use client";
 
+console.log('[BenchmarkClient] Module loaded');
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AppNav from "@/components/AppNav";
@@ -77,7 +79,7 @@ function MappingStatusBadge({ item }: { item: BenchmarkMappingItem }) {
   if (item.review_status === "needs_mapping") {
     return <Badge tone="amber">Needs mapping</Badge>;
   }
-  return <Badge tone="amber">Needs Review</Badge>;
+  return <Badge tone="amber">Needs review</Badge>;
 }
 
 function CoverageBadge({
@@ -302,23 +304,39 @@ export default function BenchmarkClient() {
   const [bulkBenchmark, setBulkBenchmark] = useState("");
   const [unmappedSelected, setUnmappedSelected] = useState<Set<number>>(new Set());
   const [unmappedBulkBenchmark, setUnmappedBulkBenchmark] = useState("");
+  const [isHydrated, setIsHydrated] = useState(false);
+  
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   const load = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
     try {
-      const [mappingData, levelData] = await Promise.all([
-        api.benchmarkMappings(),
-        api.benchmarkLevels(),
-      ]);
+      // Use Promise.race with a timeout since API doesn't support AbortSignal
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Request timed out")), 10000)
+      );
+      const [mappingData, levelData] = await Promise.race([
+        Promise.all([
+          api.benchmarkMappings(),
+          api.benchmarkLevels(),
+        ]),
+        timeoutPromise,
+      ]) as [Awaited<ReturnType<typeof api.benchmarkMappings>>, Awaited<ReturnType<typeof api.benchmarkLevels>>];
       setMappings(mappingData);
       setLevels(levelData);
       setError(null);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? `${err.message}. Make sure the local API is running at ${api.baseUrl}.`
-          : "Could not load benchmark settings.",
-      );
+      if (err instanceof Error && err.message === "Request timed out") {
+        setError("Request timed out. Make sure the local API is running at " + api.baseUrl + ".");
+      } else {
+        setError(
+          err instanceof Error
+            ? `${err.message}. Make sure the local API is running at ${api.baseUrl}.`
+            : "Could not load benchmark settings.",
+        );
+      }
     } finally {
       if (showSpinner) setLoading(false);
     }
@@ -628,7 +646,11 @@ export default function BenchmarkClient() {
         </div>
       )}
 
-      {loading && !mappings ? (
+      {!isHydrated ? (
+        <div className="panel p-10 text-center text-sm text-parchment-400">
+          Hydrating component...
+        </div>
+      ) : loading && !mappings ? (
         <div className="panel p-10 text-center text-sm text-parchment-400">
           Loading local benchmark settings...
         </div>

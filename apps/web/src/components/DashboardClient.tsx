@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import AppNav from "@/components/AppNav";
 import ImportProgress from "@/components/ImportProgress";
 import PreviewPanel from "@/components/PreviewPanel";
+import Toast, { ToastContainer } from "@/components/Toast";
 import UploadPanel from "@/components/UploadPanel";
 import { api } from "@/lib/api";
 import type { DashboardResponse, PreviewResponse } from "@/lib/types";
@@ -59,6 +60,7 @@ export default function DashboardClient() {
   const [operation, setOperation] = useState<
     "preview" | "confirm" | "demo" | null
   >(null);
+  const [toasts, setToasts] = useState<Array<{ id: number; message: string; type: "success" | "error" }>>([]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -171,12 +173,26 @@ export default function DashboardClient() {
     try {
       const result = await api.loadDemo(replace);
       setPreview(null);
-      setNotice(
-        `Demo snapshot loaded: ${result.imported.clients} clients, ${result.imported.folios} folios, ${result.imported.portfolio_rows} portfolio rows, ${result.imported.transactions} transactions. ${result.imported.needs_review} mappings need review.`,
-      );
+      const toastId = Date.now();
+      setToasts((prev) => [
+        ...prev,
+        {
+          id: toastId,
+          message: `Demo data loaded successfully: ${result.imported.clients} clients, ${result.imported.folios} folios, ${result.imported.portfolio_rows} portfolio rows, ${result.imported.transactions} transactions. ${result.imported.needs_review} mappings need review.`,
+          type: "success",
+        },
+      ]);
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load demo data.");
+      const toastId = Date.now();
+      setToasts((prev) => [
+        ...prev,
+        {
+          id: toastId,
+          message: err instanceof Error ? err.message : "Could not load demo data.",
+          type: "error",
+        },
+      ]);
     } finally {
       setBusy(false);
       setOperation(null);
@@ -538,6 +554,18 @@ export default function DashboardClient() {
           </div>
         </div>
       )}
+      <ToastContainer>
+        {toasts.map((toast) => (
+          <Toast
+            key={toast.id}
+            message={toast.message}
+            type={toast.type}
+            onClose={() =>
+              setToasts((prev) => prev.filter((t) => t.id !== toast.id))
+            }
+          />
+        ))}
+      </ToastContainer>
     </main>
   );
 }

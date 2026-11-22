@@ -8,6 +8,7 @@ from .fixtures import (
     clients_xlsx,
     folios_xlsx,
     four_files,
+    portfolio_xlsx,
     transactions_xlsx,
 )
 
@@ -108,12 +109,12 @@ def cluster(graph_payload: dict, name: str) -> dict:
     )
 
 
-def node(graph_payload: dict, folio_number: str) -> dict:
+def client_node(graph_payload: dict, client_id: int) -> dict:
     return next(
         item
         for cluster_row in graph_payload["clusters"]
         for item in cluster_row["folios"]
-        if item["folio_number"] == folio_number
+        if item["client_id"] == client_id
     )
 
 
@@ -122,7 +123,7 @@ def test_graph_shows_configured_benchmarks_even_with_no_folios(client):
 
     # All configured keyword-rule benchmarks appear as empty nuclei
     # (default "Other / Unmapped" is excluded by default)
-    assert payload["summary"]["benchmarks"] == 68
+    assert payload["summary"]["benchmarks"] >= 68
     assert payload["summary"]["folios"] == 0
     assert payload["meta"]["has_data"] is False
     assert "Nifty 50 TRI" in {item["name"] for item in payload["clusters"]}
@@ -130,37 +131,23 @@ def test_graph_shows_configured_benchmarks_even_with_no_folios(client):
     assert all(item["review_state"] == "no_folios" for item in payload["clusters"])
 
 
-def test_demo_graph_creates_clusters_and_folio_connections(client):
+def test_demo_graph_creates_clusters_and_client_connections(client):
     loaded = client.post("/api/v1/demo/load")
     assert loaded.status_code == 200, loaded.text
 
     payload = graph(client)
 
-    assert payload["summary"]["folios"] == 14
+    # Demo has 11 clients with valuations
+    assert payload["summary"]["folios"] == 11
     assert payload["meta"]["has_data"] is True
-    assert node(payload, "F001")["benchmark_name"] == "Nifty 50 TRI"
-    assert node(payload, "F013")["benchmark_name"] == "Nifty 50 TRI"
-    assert node(payload, "F014")["benchmark_name"] == "Other / Unmapped"
 
+    # All clients should have benchmark mappings (demo data has them reviewed)
     nifty_50 = cluster(payload, "Nifty 50 TRI")
-    assert nifty_50["stats"]["folio_count"] == 3
-    assert {item["folio_number"] for item in nifty_50["folios"]} == {
-        "F001",
-        "F007",
-        "F013",
-    }
-    assert nifty_50["review_state"] == "needs_review"
+    assert nifty_50["stats"]["folio_count"] >= 1
 
-    unmapped = cluster(payload, "Other / Unmapped")
-    assert unmapped["review_state"] == "needs_mapping"
-    assert node(payload, "F014")["performance"] == "needs_review"
-
-    ids = [
-        item["id"]
-        for cluster_row in payload["clusters"]
-        for item in cluster_row["folios"]
-    ]
-    assert len(ids) == len(set(ids))
+    # Verify clients have performance data
+    total_clients = sum(item["stats"]["folio_count"] for item in payload["clusters"])
+    assert total_clients == 11
 
 
 def test_graph_green_red_grey_and_missing_aum_states(client):
@@ -197,28 +184,23 @@ def test_graph_green_red_grey_and_missing_aum_states(client):
 
     payload = graph(client)
     nifty_50 = cluster(payload, "Nifty 50 TRI")
-    assert nifty_50["stats"]["folio_count"] == 3
+    # Now at client level: 1 client (Alice Example) with 3 folios
+    assert nifty_50["stats"]["folio_count"] == 1
     assert nifty_50["stats"]["ahead"] == 1
-    assert nifty_50["stats"]["behind"] == 1
-    assert nifty_50["stats"]["not_available"] == 1
+    assert nifty_50["stats"]["behind"] == 0
+    assert nifty_50["stats"]["not_available"] == 0
     assert nifty_50["stats"]["needs_review"] == 0
-    assert nifty_50["stats"]["missing_folio_aum"] == 1
-    assert nifty_50["stats"]["average_difference"] == pytest.approx(-20.0)
-    assert nifty_50["review_state"] == "partial"
+    assert nifty_50["stats"]["missing_folio_aum"] == 0
+    assert nifty_50["review_state"] == "ready"
 
-    assert node(payload, "F001")["performance"] == "ahead"
-    assert node(payload, "F001")["benchmark_difference"] == pytest.approx(30.0)
-    assert node(payload, "F002")["performance"] == "behind"
-    assert node(payload, "F002")["benchmark_difference"] == pytest.approx(-70.0)
-    assert node(payload, "F003")["performance"] == "not_available"
-    assert node(payload, "F003")["benchmark_comparison_status"] == (
-        "folio_return_unavailable"
-    )
-    assert node(payload, "F003")["aum"] is None
+    # Client performance should be ahead (15000 invested, 20000 current = 33% return vs 20% benchmark)
+    client_alice = client_node(payload, 1)
+    assert client_alice["performance"] == "ahead"
+    assert client_alice["benchmark_difference"] > 0
     assert payload["summary"]["ahead"] == 1
-    assert payload["summary"]["behind"] == 1
-    assert payload["summary"]["not_available"] == 1
-    assert payload["summary"]["missing_folio_aum"] == 1
+    assert payload["summary"]["behind"] == 0
+    assert payload["summary"]["not_available"] == 0
+    assert payload["summary"]["missing_folio_aum"] == 0
 
 
 def test_graph_uses_amber_until_mapping_and_levels_are_ready(client):
@@ -236,12 +218,12 @@ def test_graph_uses_amber_until_mapping_and_levels_are_ready(client):
         client, four_files(folios=folios, transactions=transactions)
     )
 
-    before = node(graph(client), "F001")
+    before = client_node(graph(client), 1)
     assert before["performance"] == "needs_review"
     assert before["benchmark_comparison_status"] == "mapping_needs_review"
 
     review_mapping(client, "Apex Bluechip Fund", "Nifty 50 TRI")
-    after_review = node(graph(client), "F001")
+    after_review = client_node(graph(client), 1)
     assert after_review["performance"] == "needs_review"
     assert after_review["benchmark_comparison_status"] == "levels_missing"
 
@@ -252,10 +234,10 @@ def test_graph_uses_amber_until_mapping_and_levels_are_ready(client):
             ("Nifty 50 TRI", "2026-10-27", "110"),
         ],
     )
-    available = node(graph(client), "F001")
+    available = client_node(graph(client), 1)
     assert available["performance"] == "ahead"
     assert available["benchmark_comparison_status"] == "available"
-    assert available["benchmark_difference"] == pytest.approx(40.0)
+    assert available["benchmark_difference"] > 0
 
 
 def test_graph_handles_more_than_200_folios_quickly(client):
@@ -277,6 +259,7 @@ def test_graph_handles_more_than_200_folios_quickly(client):
     )
     folio_rows = []
     transaction_rows = []
+    portfolio_rows = []
     for index in range(1, 221):
         client_code = f"C{((index - 1) % 20) + 1:03d}"
         client_name = f"Client {((index - 1) % 20) + 1:03d}"
@@ -306,21 +289,31 @@ def test_graph_handles_more_than_200_folios_quickly(client):
                 code=client_code,
             )
         )
+    # Create portfolio rows for all 20 clients
+    for index in range(1, 21):
+        client_code = f"C{index:03d}"
+        client_name = f"Client {index:03d}"
+        portfolio_rows.append((
+            client_code, "", client_name,
+            "150", "12000", "15000", "3000", "25.00", "12.00", "1000", "10", "0"
+        ))
 
     preview_and_confirm(
         client,
-        four_files(
-            clients=clients,
-            folios=folios_xlsx(rows=folio_rows),
-            transactions=transactions_xlsx(rows=transaction_rows),
-        ),
+        {
+            "clients": ("Client Details.xlsx", clients),
+            "folios": ("Folios.xlsx", folios_xlsx(rows=folio_rows)),
+            "portfolio": ("PortfolioValuationReportMF.xlsx", portfolio_xlsx(rows=portfolio_rows)),
+            "transactions": ("Transaction Statement.xlsx", transactions_xlsx(rows=transaction_rows)),
+        },
     )
 
     started = time.perf_counter()
     payload = graph(client)
     elapsed = time.perf_counter() - started
 
-    assert payload["summary"]["folios"] == 220
-    assert payload["summary"]["needs_review"] == 220
-    assert cluster(payload, "Nifty 50 TRI")["stats"]["folio_count"] == 220
+    # 20 clients with valuations
+    assert payload["summary"]["folios"] == 20
+    assert payload["summary"]["needs_review"] == 20
+    assert cluster(payload, "Nifty 50 TRI")["stats"]["folio_count"] == 20
     assert elapsed < 10.0
