@@ -20,14 +20,16 @@ DATABASE_URL = os.getenv(
     f"sqlite:///{DATABASE_PATH.as_posix()}",
 )
 
-DEFAULT_ALLOWED_ORIGINS = (
-    "http://localhost:3000,"
-    "http://127.0.0.1:3000,"
-    "http://localhost:3001,"
-    "http://127.0.0.1:3001"
-)
+DEFAULT_ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+]
 
 
 def allowed_origins() -> list[str]:
-    raw = os.getenv("MFD_ALLOWED_ORIGINS", DEFAULT_ALLOWED_ORIGINS)
+    raw = os.getenv("MFD_ALLOWED_ORIGINS")
+    if raw is None:
+        return list(DEFAULT_ALLOWED_ORIGINS)
     return [item.strip() for item in raw.split(",") if item.strip()]
