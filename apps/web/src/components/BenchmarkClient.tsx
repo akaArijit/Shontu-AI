@@ -315,6 +315,8 @@ export default function BenchmarkClient() {
   const [bulkBenchmark, setBulkBenchmark] = useState("");
   const [unmappedSelected, setUnmappedSelected] = useState<Set<number>>(new Set());
   const [unmappedBulkBenchmark, setUnmappedBulkBenchmark] = useState("");
+  const [unmappedSearchQuery, setUnmappedSearchQuery] = useState("");
+  const [unmappedRowEdit, setUnmappedRowEdit] = useState<{ schemeId: number; benchmark: string } | null>(null);
 
   const load = useCallback(async (showSpinner = true) => {
     console.log('[BenchmarkClient] load() called');
@@ -418,6 +420,20 @@ export default function BenchmarkClient() {
     unmappedMappings.length > 0 &&
     unmappedMappings.every((item) => unmappedSelected.has(item.scheme_id));
 
+  const filteredUnmappedMappings = useMemo(() => {
+    if (!mappings) return [];
+    const search = unmappedSearchQuery.trim().toLowerCase();
+    return unmappedMappings.filter((item) => {
+      if (!search) return true;
+      return (
+        item.scheme_name.toLowerCase().includes(search) ||
+        item.normalized_scheme_name.toLowerCase().includes(search) ||
+        item.suggested_benchmark?.toLowerCase().includes(search) ||
+        item.suggestion_keyword?.toLowerCase().includes(search)
+      );
+    });
+  }, [unmappedMappings, unmappedSearchQuery]);
+
   async function handleSave(item: BenchmarkMappingItem, value: string) {
     setBusy(true);
     setError(null);
@@ -463,6 +479,34 @@ export default function BenchmarkClient() {
     setSelectedSchemeIds((current) =>
       toggleSchemeSelection(current, schemeId),
     );
+  }
+
+  async function handleUnmappedRowSave(schemeId: number, benchmarkName: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    setUnmappedRowEdit(null);
+    try {
+      const result = await api.updateBenchmarkMapping(schemeId, benchmarkName);
+      setMappings((current) =>
+        mergeChangeResult(current, {
+          mappings: (current?.mappings ?? []).map((row) =>
+            row.scheme_id === result.mapping.scheme_id ? result.mapping : row,
+          ),
+          available_benchmarks: result.available_benchmarks,
+          summary: result.summary as BenchmarkMappingSummary,
+          status_summary: result.status_summary,
+          coverage: result.coverage,
+        }),
+      );
+      setNotice(
+        `Mapping saved for ${result.mapping.scheme_name}. Moved to Mapped section.`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the mapping.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleBulkApply() {
@@ -911,15 +955,15 @@ export default function BenchmarkClient() {
                 B. Unmapped Schemes & Folios
               </h2>
               <p className="mt-1 max-w-4xl text-xs text-parchment-400">
-                These schemes and folios still need a benchmark mapping. High-confidence suggestions are shown
-                where available. Select schemes and apply a benchmark in bulk — mapped items immediately move to Section A.
+                These schemes and folios still need a benchmark mapping. Search for a scheme, then select a benchmark
+                and save directly from the row — the scheme will immediately move to Section A.
               </p>
             </div>
             <div className="flex flex-col gap-3 border-b border-warm-100/15 px-5 py-3 lg:flex-row lg:items-end lg:justify-between">
               <div className="flex flex-wrap items-center gap-3 text-xs text-parchment-400">
                 <span>
-                  {unmappedMappings.length} unmapped scheme(s) ·{" "}
-                  {unmappedMappings.reduce((sum, item) => sum + item.folio_count, 0).toLocaleString("en-IN")} folios need mapping
+                  {filteredUnmappedMappings.length} unmapped scheme(s) ·{" "}
+                  {filteredUnmappedMappings.reduce((sum, item) => sum + item.folio_count, 0).toLocaleString("en-IN")} folios need mapping
                 </span>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -943,18 +987,30 @@ export default function BenchmarkClient() {
                 </button>
               </div>
             </div>
-            <div className="overflow-x-auto">
+            <div className="border-b border-warm-100/15 px-5 py-3">
+              <input
+                aria-label="Search unmapped schemes"
+                className="field w-full px-3 py-2 text-sm"
+                onChange={(event) => setUnmappedSearchQuery(event.target.value)}
+                placeholder="Search scheme, folio, client, or suggested benchmark…"
+                type="search"
+                value={unmappedSearchQuery}
+              />
+            </div>
+            <div className="overflow-x-auto max-h-[500px]">
               <table className="w-full min-w-[1380px] border-collapse text-left text-sm">
-                <thead className="bg-ink-900/80 text-[11px] uppercase tracking-[0.14em] text-parchment-400">
+                <thead className="bg-ink-900/80 text-[11px] uppercase tracking-[0.14em] text-parchment-400 sticky top-0 z-10">
                   <tr>
                     <th className="w-10 px-3 py-3">
                       <input
-                        aria-label="Select all unmapped schemes"
-                        checked={unmappedAllSelected}
+                        aria-label="Select all filtered unmapped schemes"
+                        checked={filteredUnmappedMappings.length > 0 && filteredUnmappedMappings.every((item) => unmappedSelected.has(item.scheme_id))}
                         className="h-4 w-4 cursor-pointer accent-copper-500"
                         onChange={() =>
                           setUnmappedSelected(
-                            unmappedAllSelected ? new Set() : new Set(unmappedSchemeIds)
+                            filteredUnmappedMappings.every((item) => unmappedSelected.has(item.scheme_id))
+                              ? new Set()
+                              : new Set(filteredUnmappedMappings.map((item) => item.scheme_id))
                           )
                         }
                         type="checkbox"
@@ -962,112 +1018,39 @@ export default function BenchmarkClient() {
                     </th>
                     <th className="px-4 py-3 font-semibold">Scheme</th>
                     <th className="px-4 py-3 text-right font-semibold">Folios</th>
-                    <th className="px-4 py-3 font-semibold">Suggested benchmark</th>
+                    <th className="px-4 py-3 font-semibold">Benchmark mapping</th>
                     <th className="px-4 py-3 font-semibold">Confidence</th>
                     <th className="px-4 py-3 font-semibold">Reason</th>
                     <th className="px-4 py-3 font-semibold">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-warm-100/10">
-                  {unmappedMappings.length === 0 ? (
+                  {filteredUnmappedMappings.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="px-5 py-8 text-center text-sm text-parchment-400">
-                        All schemes are mapped.
+                        {unmappedSearchQuery ? "No schemes match the search." : "All schemes are mapped."}
                       </td>
                     </tr>
                   ) : (
-                    unmappedMappings.map((item) => (
-                      <tr
+                    filteredUnmappedMappings.map((item) => (
+                      <UnmappedMappingRow
                         key={item.scheme_id}
-                        className={`align-top transition-colors ${
-                          unmappedSelected.has(item.scheme_id)
-                            ? "bg-copper-500/[0.07]"
-                            : "hover:bg-parchment-50/[0.035]"
-                        }`}
-                      >
-                        <td className="w-10 px-3 py-3">
-                          <input
-                            aria-label={`Select ${item.scheme_name} for bulk mapping`}
-                            checked={unmappedSelected.has(item.scheme_id)}
-                            className="h-4 w-4 cursor-pointer accent-copper-500"
-                            onChange={() =>
-                              setUnmappedSelected((current) =>
-                                unmappedSelected.has(item.scheme_id)
-                                  ? (() => { const next = new Set(current); next.delete(item.scheme_id); return next; })()
-                                  : new Set(current).add(item.scheme_id)
-                              )
-                            }
-                            type="checkbox"
-                          />
-                        </td>
-                        <td className="max-w-[330px] px-4 py-4">
-                          <p className="font-medium text-parchment-100">{item.scheme_name}</p>
-                          <p className="mt-1 break-words font-mono text-[11px] leading-5 text-parchment-400">
-                            {item.normalized_scheme_name}
-                          </p>
-                        </td>
-                        <td className="px-4 py-4 text-right">
-                          <p className="tabular-nums text-sm text-parchment-200">
-                            {item.folio_count.toLocaleString("en-IN")}
-                          </p>
-                          <p className="text-[10px] uppercase tracking-[0.1em] text-parchment-500">
-                            {item.folio_count === 1 ? "folio" : "folios"}
-                          </p>
-                        </td>
-                        <td className="min-w-[280px] px-4 py-4">
-                          {item.suggested_benchmark && item.review_status !== "reviewed" ? (
-                            <div className="mt-2 rounded-lg border border-amber-400/25 bg-amber-400/[0.07] px-2.5 py-2">
-                              <p className="text-[11px] text-amber-200">
-                                Suggested: <strong className="font-semibold">{item.suggested_benchmark}</strong>
-                              </p>
-                              <p className="mt-0.5 text-[10px] leading-4 text-amber-200/70">
-                                {item.suggestion_keyword
-                                  ? `Matched “${item.suggestion_keyword}” in the scheme name.`
-                                  : `${item.suggestion_source ?? "Automatic suggestion"} from the import.`}
-                              </p>
-                              {item.suggestion_reason && (
-                                <p className="mt-0.5 text-[10px] leading-4 text-amber-200/60">
-                                  Reason: {item.suggestion_reason}
-                                  {item.suggestion_confidence && (
-                                    <span className={confidenceBadgeClass(item.suggestion_confidence)}>
-                                     {item.suggestion_confidence.toUpperCase()}
-                                   </span>
-                                  )}
-                                  {item.suggestion_match_type && (
-                                    <span className="ml-1.5 text-[9px] text-amber-300/70">
-                                      ({item.suggestion_match_type.replace("_", " ")})
-                                    </span>
-                                  )}
-                                </p>
-                              )}
-                            </div>
-                          ) : (
-                            <p className="text-[11px] text-parchment-400">No suggestion available</p>
-                          )}
-                        </td>
-                        <td className="px-4 py-4 text-center">
-                          {item.suggestion_confidence && (
-                            <span className={confidenceBadgeClass(item.suggestion_confidence)}>
-                            {item.suggestion_confidence.toUpperCase()}
-                          </span>
-                          )}
-                        </td>
-                        <td className="px-4 py-4 text-[11px] text-parchment-500 max-w-[200px] truncate">
-                          {item.suggestion_reason ?? "—"}
-                        </td>
-                        <td className="px-4 py-4 text-right">
-                          {item.suggested_benchmark && item.review_status !== "reviewed" ? (
-                            <button
-                              className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs"
-                              disabled={busy || unmappedSelected.size === 0}
-                              onClick={() => void handleUnmappedBulkApply(item.suggested_benchmark!)}
-                              type="button"
-                            >
-                              Apply {item.suggested_benchmark}
-                            </button>
-                          ) : null}
-                        </td>
-                      </tr>
+                        busy={busy || unmappedRowEdit?.schemeId === item.scheme_id}
+                        item={item}
+                        onSave={handleUnmappedRowSave}
+                        onToggleSelected={() =>
+                          setUnmappedSelected((current) =>
+                            unmappedSelected.has(item.scheme_id)
+                              ? (() => { const next = new Set(current); next.delete(item.scheme_id); return next; })()
+                              : new Set(current).add(item.scheme_id)
+                          )
+                        }
+                        options={mappings?.available_benchmarks ?? []}
+                        selected={unmappedSelected.has(item.scheme_id)}
+                        isEditing={unmappedRowEdit?.schemeId === item.scheme_id}
+                        onEditStart={(benchmark) => setUnmappedRowEdit({ schemeId: item.scheme_id, benchmark })}
+                        onEditCancel={() => setUnmappedRowEdit(null)}
+                      />
                     ))
                   )}
                 </tbody>
@@ -1076,10 +1059,10 @@ export default function BenchmarkClient() {
             <div className="flex flex-col gap-3 border-b border-warm-100/15 px-5 py-3 lg:flex-row lg:items-end lg:justify-between">
               <div className="flex flex-wrap items-center gap-3 text-xs text-parchment-400">
                 <span>
-                  {unmappedMappings.length} unmapped scheme(s)
+                  {filteredUnmappedMappings.length} unmapped scheme(s)
                   {unmappedSelected.size > 0 && (
                     <> · {unmappedSelected.size.toLocaleString("en-IN")} selected ·{" "}
-                    {unmappedMappings.filter(i => unmappedSelected.has(i.scheme_id)).reduce((sum, i) => sum + i.folio_count, 0).toLocaleString("en-IN")} folios
+                    {filteredUnmappedMappings.filter(i => unmappedSelected.has(i.scheme_id)).reduce((sum, i) => sum + i.folio_count, 0).toLocaleString("en-IN")} folios
                     </>
                   )}
                 </span>
@@ -1093,13 +1076,13 @@ export default function BenchmarkClient() {
                 </button>
                 <button
                   className="font-medium text-copper-300 hover:text-copper-200 disabled:cursor-not-allowed disabled:text-parchment-600"
-                  disabled={busy || unmappedMappings.length === 0}
+                  disabled={busy || filteredUnmappedMappings.length === 0}
                   onClick={() =>
-                    setUnmappedSelected(new Set(unmappedSchemeIds))
+                    setUnmappedSelected(new Set(filteredUnmappedMappings.map((item) => item.scheme_id)))
                   }
                   type="button"
                 >
-                  Select all ({unmappedMappings.length.toLocaleString("en-IN")})
+                  Select all ({filteredUnmappedMappings.length.toLocaleString("en-IN")})
                 </button>
               </div>
             </div>
@@ -1292,6 +1275,172 @@ function MappingRow({
             Save
           </button>
         ) : null}
+      </td>
+    </tr>
+  );
+}
+
+function UnmappedMappingRow({
+  busy,
+  item,
+  onSave,
+  onToggleSelected,
+  options,
+  selected,
+  isEditing,
+  onEditStart,
+  onEditCancel,
+}: {
+  busy: boolean;
+  item: BenchmarkMappingItem;
+  onSave: (schemeId: number, benchmarkName: string) => void;
+  onToggleSelected: () => void;
+  options: string[];
+  selected: boolean;
+  isEditing: boolean;
+  onEditStart: (benchmark: string) => void;
+  onEditCancel: () => void;
+}) {
+  const [editValue, setEditValue] = useState(item.suggested_benchmark || "");
+
+  const handleSave = () => {
+    if (editValue.trim()) {
+      onSave(item.scheme_id, editValue.trim());
+    }
+    onEditCancel();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      handleSave();
+    } else if (e.key === "Escape") {
+      setEditValue(item.suggested_benchmark || "");
+      onEditCancel();
+    }
+  };
+
+  return (
+    <tr
+      className={`align-top transition-colors ${
+        selected ? "bg-copper-500/[0.07]" : "hover:bg-parchment-50/[0.035]"
+      }`}
+    >
+      <td className="w-10 px-3 py-3">
+        <input
+          aria-label={`Select ${item.scheme_name} for bulk mapping`}
+          checked={selected}
+          className="h-4 w-4 cursor-pointer accent-copper-500"
+          onChange={onToggleSelected}
+          type="checkbox"
+        />
+      </td>
+      <td className="max-w-[330px] px-4 py-4">
+        <p className="font-medium text-parchment-100">{item.scheme_name}</p>
+        <p className="mt-1 break-words font-mono text-[11px] leading-5 text-parchment-400">
+          {item.normalized_scheme_name}
+        </p>
+      </td>
+      <td className="px-4 py-4 text-right">
+        <p className="tabular-nums text-sm text-parchment-200">
+          {item.folio_count.toLocaleString("en-IN")}
+        </p>
+        <p className="text-[10px] uppercase tracking-[0.1em] text-parchment-500">
+          {item.folio_count === 1 ? "folio" : "folios"}
+        </p>
+      </td>
+      <td className="min-w-[280px] px-4 py-4">
+        {isEditing ? (
+          <SearchableSelect
+            options={options}
+            value={editValue}
+            onChange={setEditValue}
+            placeholder="Search benchmark…"
+          />
+        ) : (
+          <div className="flex items-center gap-2">
+            <p className="text-sm text-parchment-100">
+              {item.suggested_benchmark ? (
+                <span className="font-medium text-amber-300">{item.suggested_benchmark}</span>
+              ) : (
+                <span className="text-parchment-400">—</span>
+              )}
+            </p>
+            {!isEditing && (
+              <button
+                className="btn-secondary px-2 py-1 text-[10px]"
+                onClick={() => {
+                  setEditValue(item.suggested_benchmark || "");
+                  onEditStart(item.suggested_benchmark || "");
+                }}
+                type="button"
+                disabled={!item.suggested_benchmark}
+              >
+                {item.suggested_benchmark ? "Use suggestion" : "Add benchmark"}
+              </button>
+            )}
+          </div>
+        )}
+        {item.suggested_benchmark && item.review_status !== "reviewed" && !isEditing && (
+          <div className="mt-2 rounded-lg border border-amber-400/25 bg-amber-400/[0.07] px-2.5 py-2">
+            <p className="text-[11px] text-amber-200">
+              Suggested: <strong className="font-semibold">{item.suggested_benchmark}</strong>
+            </p>
+            <p className="mt-0.5 text-[10px] leading-4 text-amber-200/70">
+              {item.suggestion_keyword
+                ? `Matched “${item.suggestion_keyword}” in the scheme name.`
+                : `${item.suggestion_source ?? "Automatic suggestion"} from the import.`}
+            </p>
+            {item.suggestion_reason && (
+              <p className="mt-0.5 text-[10px] leading-4 text-amber-200/60">
+                Reason: {item.suggestion_reason}
+                {item.suggestion_confidence && (
+                  <span className={confidenceBadgeClass(item.suggestion_confidence)}>
+                   {item.suggestion_confidence.toUpperCase()}
+                 </span>
+                )}
+                {item.suggestion_match_type && (
+                  <span className="ml-1.5 text-[9px] text-amber-300/70">
+                    ({item.suggestion_match_type.replace("_", " ")})
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
+        )}
+      </td>
+      <td className="px-4 py-4 text-center">
+        {item.suggestion_confidence && !isEditing && (
+          <span className={confidenceBadgeClass(item.suggestion_confidence)}>
+          {item.suggestion_confidence.toUpperCase()}
+        </span>
+        )}
+      </td>
+      <td className="px-4 py-4 text-[11px] text-parchment-500 max-w-[200px] truncate">
+        {item.suggestion_reason ?? "—"}
+      </td>
+      <td className="px-4 py-4 text-right">
+        {isEditing ? (
+          <button
+            className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs"
+            disabled={busy || !editValue.trim()}
+            onClick={handleSave}
+            type="button"
+          >
+            Save
+          </button>
+        ) : (
+          <button
+            className="btn-secondary px-2 py-1 text-[10px]"
+            onClick={() => {
+              setEditValue(item.suggested_benchmark || "");
+              onEditStart(item.suggested_benchmark || "");
+            }}
+            type="button"
+            disabled={!item.suggested_benchmark}
+          >
+            {item.suggested_benchmark ? "Use suggestion" : "Add benchmark"}
+          </button>
+        )}
       </td>
     </tr>
   );
