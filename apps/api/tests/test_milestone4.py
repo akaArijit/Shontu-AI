@@ -224,8 +224,8 @@ def test_graph_uses_amber_until_mapping_and_levels_are_ready(client):
 
     review_mapping(client, "Apex Bluechip Fund", "Nifty 50 TRI")
     after_review = client_node(graph(client), 1)
-    assert after_review["performance"] == "needs_review"
-    assert after_review["benchmark_comparison_status"] == "levels_missing"
+    assert after_review["performance"] == "not_available"
+    assert after_review["benchmark_comparison_status"] == "not_available"
 
     import_levels(
         client,

@@ -258,7 +258,7 @@ def get_client_benchmark_comparison(db: Session) -> dict[str, Any]:
             if benchmark_return is not None:
                 benchmark_return_source = f"Benchmark CAGR over {valuation.avg_holding_days} days ({from_date.isoformat()} to {valuation_date.isoformat()})"
             else:
-                benchmark_return_source = "Benchmark CAGR unavailable for holding period"
+                benchmark_return_source = "Benchmark levels missing for holding period"
         else:
             benchmark_return = _calculate_benchmark_5y_cagr(levels, valuation_date)
             if benchmark_return is not None:
@@ -267,6 +267,8 @@ def get_client_benchmark_comparison(db: Session) -> dict[str, Any]:
                 benchmark_return_source = "Benchmark 5-year CAGR unavailable"
 
         if benchmark_return is None:
+            # Mapping is reviewed but TRI data doesn't cover the holding period
+            # This is "Data Not Available" not "Needs Review"
             client_comparisons.append({
                 "client_id": client.id,
                 "client_name": client.name,
@@ -281,10 +283,10 @@ def get_client_benchmark_comparison(db: Session) -> dict[str, Any]:
                 "benchmark_return": None,
                 "benchmark_return_source": benchmark_return_source,
                 "difference": None,
-                "performance": "needs_review",
-                "comparison_note": benchmark_return_source or "Benchmark levels missing",
+                "performance": "not_available",
+                "comparison_note": benchmark_return_source or "Benchmark levels missing for required date range",
             })
-            summary["needs_review"] += 1
+            summary["not_available"] += 1
             continue
 
         difference = round(client_return - benchmark_return, 2)
