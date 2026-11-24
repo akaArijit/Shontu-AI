@@ -610,16 +610,21 @@ def refresh_benchmark_levels(
     supported = [name for name in to_fetch if fetcher.is_supported(name)]
     unsupported = [name for name in to_fetch if not fetcher.is_supported(name)]
 
-    # For each supported benchmark, fetch from its earliest required date (or years back)
+    # For each supported benchmark, fetch from earliest required date minus buffer
+    # to ensure we get the previous trading day if holding period starts on weekend/holiday
     fetched_data = {}
     errors: list[dict[str, Any]] = []
     total_created = 0
     total_updated = 0
     total_skipped = 0
+    FETCH_BUFFER_DAYS = 10
 
     for bench_name in supported:
-        # Use earliest required date for this benchmark, or default to 'years' back
+        # Use earliest required date minus buffer to ensure we get the previous trading day
         from_date = benchmark_earliest_date.get(bench_name, to_date - timedelta(days=365 * years))
+        if from_date > to_date:
+            from_date = to_date - timedelta(days=365 * years)
+        from_date = from_date - timedelta(days=FETCH_BUFFER_DAYS)
         logger.info("Fetching TRI for %s from %s to %s", bench_name, from_date, to_date)
         
         try:

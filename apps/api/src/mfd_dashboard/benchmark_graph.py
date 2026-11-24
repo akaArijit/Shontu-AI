@@ -41,35 +41,59 @@ def _calculate_benchmark_cagr(
     levels: dict[date, float],
     from_date: date,
     to_date: date,
-) -> float | None:
-    """Calculate annualized CAGR for a benchmark over a date range."""
+) -> tuple[float | None, str | None]:
+    """Calculate annualized CAGR for a benchmark over a date range.
+    
+    Returns (cagr, note) where note explains why CAGR couldn't be calculated if None.
+    """
+    if not levels:
+        return None, "No TRI data available"
+    
+    sorted_dates = sorted(levels.keys())
+    earliest_date = sorted_dates[0]
+    latest_date = sorted_dates[-1]
+    
+    # Adjust from_date if it's before earliest available data
+    effective_from_date = from_date
+    if from_date < earliest_date:
+        effective_from_date = earliest_date
+    
+    # Adjust to_date if it's after latest available data
+    effective_to_date = to_date
+    if to_date > latest_date:
+        effective_to_date = latest_date
+    
     from_level = None
     for d, v in sorted(levels.items()):
-        if d <= from_date:
+        if d <= effective_from_date:
             from_level = float(v)
         else:
             break
 
     to_level = None
     for d, v in sorted(levels.items()):
-        if d <= to_date:
+        if d <= effective_to_date:
             to_level = float(v)
         else:
             break
 
     if from_level is None or to_level is None or from_level == 0:
-        return None
+        if from_level is None:
+            return None, f"TRI data starts {earliest_date}; cluster holding period begins {from_date}"
+        if to_level is None:
+            return None, f"TRI data ends {latest_date}; valuation date {to_date} is after available data"
+        return None, "Invalid TRI level (zero)"
 
-    days = (to_date - from_date).days
+    days = (effective_to_date - effective_from_date).days
     if days <= 0:
-        return None
+        return None, "Invalid date range for CAGR calculation"
     years = days / 365.25
 
     try:
         cagr = ((to_level / from_level) ** (1.0 / years) - 1) * 100
-        return round(cagr, 2)
+        return round(cagr, 2), None
     except (OverflowError, ZeroDivisionError):
-        return None
+        return None, "CAGR calculation overflow or division by zero"
 
 
 def _client_node(client: dict[str, Any]) -> dict[str, Any]:
@@ -216,9 +240,9 @@ def get_benchmark_graph(db: Session) -> dict[str, Any]:
             levels = all_levels.get(cluster_key, {})
             if levels:
                 from_date = val_date - timedelta(days=avg_holding_days)
-                tri_return = _calculate_benchmark_cagr(levels, from_date, val_date)
+                tri_return, note = _calculate_benchmark_cagr(levels, from_date, val_date)
                 if tri_return is None:
-                    tri_return_note = f"Benchmark CAGR unavailable for the last {avg_holding_days} days"
+                    tri_return_note = note or f"Benchmark CAGR unavailable for the last {avg_holding_days} days"
             else:
                 tri_return_note = "No benchmark levels available"
 

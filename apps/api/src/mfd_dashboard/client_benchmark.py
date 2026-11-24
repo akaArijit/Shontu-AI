@@ -35,35 +35,59 @@ def _calculate_benchmark_cagr(
     levels: dict[date, float],
     from_date: date,
     to_date: date,
-) -> float | None:
-    """Calculate annualized CAGR for a benchmark over a date range."""
+) -> tuple[float | None, str | None]:
+    """Calculate annualized CAGR for a benchmark over a date range.
+    
+    Returns (cagr, note) where note explains why CAGR couldn't be calculated if None.
+    """
+    if not levels:
+        return None, "No TRI data available"
+    
+    sorted_dates = sorted(levels.keys())
+    earliest_date = sorted_dates[0]
+    latest_date = sorted_dates[-1]
+    
+    # Adjust from_date if it's before earliest available data
+    effective_from_date = from_date
+    if from_date < earliest_date:
+        effective_from_date = earliest_date
+    
+    # Adjust to_date if it's after latest available data
+    effective_to_date = to_date
+    if to_date > latest_date:
+        effective_to_date = latest_date
+    
     from_level = None
     for d, v in sorted(levels.items()):
-        if d <= from_date:
+        if d <= effective_from_date:
             from_level = float(v)
         else:
             break
 
     to_level = None
     for d, v in sorted(levels.items()):
-        if d <= to_date:
+        if d <= effective_to_date:
             to_level = float(v)
         else:
             break
 
     if from_level is None or to_level is None or from_level == 0:
-        return None
+        if from_level is None:
+            return None, f"TRI data starts {earliest_date}; folio holding period begins {from_date}"
+        if to_level is None:
+            return None, f"TRI data ends {latest_date}; valuation date {to_date} is after available data"
+        return None, "Invalid TRI level (zero)"
 
-    days = (to_date - from_date).days
+    days = (effective_to_date - effective_from_date).days
     if days <= 0:
-        return None
+        return None, "Invalid date range for CAGR calculation"
     years = days / 365.25
 
     try:
         cagr = ((to_level / from_level) ** (1.0 / years) - 1) * 100
-        return round(cagr, 2)
+        return round(cagr, 2), None
     except (OverflowError, ZeroDivisionError):
-        return None
+        return None, "CAGR calculation overflow or division by zero"
 
 
 def _calculate_benchmark_5y_cagr(
@@ -72,7 +96,8 @@ def _calculate_benchmark_5y_cagr(
 ) -> float | None:
     """Calculate 5-year CAGR for a benchmark ending at to_date."""
     from_date = to_date - timedelta(days=5 * 365)
-    return _calculate_benchmark_cagr(levels, from_date, to_date)
+    result, _ = _calculate_benchmark_cagr(levels, from_date, to_date)
+    return result
 
 
 def _determine_client_benchmark(
@@ -254,11 +279,11 @@ def get_client_benchmark_comparison(db: Session) -> dict[str, Any]:
 
         if valuation.avg_holding_days and valuation.avg_holding_days > 0:
             from_date = valuation_date - timedelta(days=valuation.avg_holding_days)
-            benchmark_return = _calculate_benchmark_cagr(levels, from_date, valuation_date)
+            benchmark_return, note = _calculate_benchmark_cagr(levels, from_date, valuation_date)
             if benchmark_return is not None:
                 benchmark_return_source = f"Benchmark CAGR over {valuation.avg_holding_days} days ({from_date.isoformat()} to {valuation_date.isoformat()})"
             else:
-                benchmark_return_source = "Benchmark levels missing for holding period"
+                benchmark_return_source = note or "Benchmark levels missing for holding period"
         else:
             benchmark_return = _calculate_benchmark_5y_cagr(levels, valuation_date)
             if benchmark_return is not None:
@@ -284,7 +309,7 @@ def get_client_benchmark_comparison(db: Session) -> dict[str, Any]:
                 "benchmark_return_source": benchmark_return_source,
                 "difference": None,
                 "performance": "not_available",
-                "comparison_note": benchmark_return_source or "Benchmark levels missing for required date range",
+                "comparison_note": benchmark_return_source,
             })
             summary["not_available"] += 1
             continue
