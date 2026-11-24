@@ -287,6 +287,18 @@ function sourceLabel(source: string): string {
   }
 }
 
+function confidenceBadgeClass(confidence: string): string {
+  const base = "ml-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium";
+  switch (confidence) {
+    case "high":
+      return base + " bg-emerald-400/20 text-emerald-300";
+    case "medium":
+      return base + " bg-amber-400/20 text-amber-300";
+    default:
+      return base + " bg-rose-400/20 text-rose-300";
+  }
+}
+
 export default function BenchmarkClient() {
   console.log('[BenchmarkClient] Component body executing');
   const [mappings, setMappings] = useState<BenchmarkMappingResponse | null>(null);
@@ -308,7 +320,6 @@ export default function BenchmarkClient() {
     console.log('[BenchmarkClient] load() called');
     if (showSpinner) setLoading(true);
     try {
-      // Use Promise.race with a timeout since API doesn't support AbortSignal
       const timeoutPromise = new Promise((_, reject) =>
         setTimeout(() => reject(new Error("Request timed out")), 10000)
       );
@@ -342,10 +353,26 @@ export default function BenchmarkClient() {
     void load();
   }, [load]);
 
-  const filteredMappings = useMemo(() => {
+  const mappedMappings = useMemo(
+    () =>
+      (mappings?.mappings ?? []).filter(
+        (item) => item.review_status !== "needs_mapping"
+      ),
+    [mappings],
+  );
+
+  const unmappedMappings = useMemo(
+    () =>
+      (mappings?.mappings ?? []).filter(
+        (item) => item.review_status === "needs_mapping"
+      ),
+    [mappings],
+  );
+
+  const filteredMappedMappings = useMemo(() => {
     if (!mappings) return [];
     const search = query.trim().toLowerCase();
-    return mappings.mappings.filter((item) => {
+    return mappedMappings.filter((item) => {
       if (
         statusFilter !== "all" &&
         item.review_status !== statusFilter
@@ -359,12 +386,12 @@ export default function BenchmarkClient() {
         item.benchmark_name.toLowerCase().includes(search)
       );
     });
-  }, [mappings, query, statusFilter]);
+  }, [mappedMappings, query, statusFilter]);
 
   const mappingSummary = mappings?.summary;
   const statusSummary = mappings?.status_summary;
   const levelSummaries = levels?.summaries ?? [];
-  const visibleSchemeIds = filteredMappings.map((item) => item.scheme_id);
+  const visibleSchemeIds = filteredMappedMappings.map((item) => item.scheme_id);
   const allVisibleSelected =
     visibleSchemeIds.length > 0 &&
     visibleSchemeIds.every((schemeId) => selectedSchemeIds.has(schemeId));
@@ -377,17 +404,9 @@ export default function BenchmarkClient() {
         selectedSchemeIds,
         selectedSchemeIds.size > 0
           ? (mappings?.mappings ?? [])
-          : filteredMappings,
+          : filteredMappedMappings,
       ),
-    [filteredMappings, mappings, selectedSchemeIds],
-  );
-
-  const unmappedMappings = useMemo(
-    () =>
-      (mappings?.mappings ?? []).filter(
-        (item) => item.review_status === "needs_mapping"
-      ),
-    [mappings],
+    [filteredMappedMappings, mappings, selectedSchemeIds],
   );
 
   const unmappedSchemeIds = useMemo(
@@ -551,8 +570,11 @@ export default function BenchmarkClient() {
     setNotice(null);
     try {
       const result = await api.refreshBenchmarkLevels(5);
+      const stats = result.stats ?? { created: 0, updated: 0, skipped: 0 };
       setNotice(
-        `TRI refresh: ${result.succeeded} succeeded, ${result.failed} failed, ${result.attempted} attempted. Date range: ${result.date_range.from} to ${result.date_range.to}.` +
+        `TRI refresh: ${result.succeeded} succeeded, ${result.failed} failed, ${result.attempted} attempted. ` +
+        `Date range: ${result.date_range.from} to ${result.date_range.to}. ` +
+        `New levels: ${stats.created}, Updated: ${stats.updated}, Skipped (unchanged): ${stats.skipped}.` +
           (result.errors.length > 0
             ? ` Errors: ${result.errors.map((e: { error: string }) => e.error).join(", ")}`
             : ""),
@@ -653,20 +675,20 @@ export default function BenchmarkClient() {
               label="Total schemes"
               value={statusSummary?.total_schemes ?? 0}
               note={`${(statusSummary?.total_folios ?? 0).toLocaleString("en-IN")} folios in the latest snapshot`}
-              onClick={() => document.getElementById("review-scheme-mappings")?.scrollIntoView({ behavior: "smooth" })}
+              onClick={() => document.getElementById("mapped-schemes")?.scrollIntoView({ behavior: "smooth" })}
             />
             <SummaryCard
               label="Mapped schemes"
               value={statusSummary?.mapped_schemes ?? 0}
               note={`${(statusSummary?.mapped_folios ?? 0).toLocaleString("en-IN")} folios use a benchmark`}
-              onClick={() => document.getElementById("review-scheme-mappings")?.scrollIntoView({ behavior: "smooth" })}
+              onClick={() => document.getElementById("mapped-schemes")?.scrollIntoView({ behavior: "smooth" })}
             />
             <SummaryCard
               label="Needs review"
               value={statusSummary?.needs_review_schemes ?? 0}
               note={`${(statusSummary?.needs_review_folios ?? 0).toLocaleString("en-IN")} folios waiting for approval`}
               onClick={() => {
-                document.getElementById("review-scheme-mappings")?.scrollIntoView({ behavior: "smooth" });
+                document.getElementById("mapped-schemes")?.scrollIntoView({ behavior: "smooth" });
                 setStatusFilter("needs_review");
               }}
             />
@@ -675,7 +697,7 @@ export default function BenchmarkClient() {
               value={statusSummary?.unmapped_schemes ?? 0}
               note="shown as Other / Unmapped"
               onClick={() => {
-                document.getElementById("review-scheme-mappings")?.scrollIntoView({ behavior: "smooth" });
+                document.getElementById("unmapped-schemes")?.scrollIntoView({ behavior: "smooth" });
                 setStatusFilter("needs_mapping");
               }}
             />
@@ -684,7 +706,7 @@ export default function BenchmarkClient() {
               value={statusSummary?.unmapped_folios ?? 0}
               note="move out of Other / Unmapped when mapped"
               onClick={() => {
-                document.getElementById("review-scheme-mappings")?.scrollIntoView({ behavior: "smooth" });
+                document.getElementById("unmapped-schemes")?.scrollIntoView({ behavior: "smooth" });
                 setStatusFilter("needs_mapping");
               }}
             />
@@ -700,21 +722,21 @@ export default function BenchmarkClient() {
             />
           </section>
 
-          <section id="review-scheme-mappings" className="panel overflow-hidden">
+          <section id="mapped-schemes" className="panel overflow-hidden">
             <div className="flex flex-col gap-3 border-b border-warm-100/15 px-5 py-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <h2 className="text-base font-semibold text-parchment-100">
-                  1. Review scheme mappings
+                  A. Mapped Schemes & Folios
                 </h2>
                 <p className="mt-1 text-xs text-parchment-400">
-                  Every mapping is saved per scheme and applies to all of its folios.
-                  Approving the current suggestion removes its Needs Review badge; the
-                  suggestion source is always shown so nothing is guessed silently.
+                  Schemes and folios with a benchmark mapping. Review or change existing mappings.
+                  {mappedMappings.length} mapped scheme(s) ·{" "}
+                  {mappedMappings.reduce((sum, item) => sum + item.folio_count, 0).toLocaleString("en-IN")} folio(s) mapped
                 </p>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
-                  aria-label="Search schemes"
+                  aria-label="Search mapped schemes"
                   className="field min-w-[240px] px-3 py-2 text-sm"
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search scheme, code or benchmark"
@@ -722,7 +744,7 @@ export default function BenchmarkClient() {
                   value={query}
                 />
                 <SearchableSelect
-                  options={["all", "needs_review", "reviewed", "needs_mapping"]}
+                  options={["all", "needs_review", "reviewed"]}
                   value={statusFilter}
                   onChange={setStatusFilter}
                   placeholder="All statuses"
@@ -744,8 +766,8 @@ export default function BenchmarkClient() {
               <>
                 <div className="flex flex-wrap items-center gap-3 border-b border-warm-100/15 px-5 py-3 text-xs text-parchment-400">
                   <span>
-                    Showing {filteredMappings.length} of {mappings?.mappings.length ?? 0}{" "}
-                    schemes
+                    Showing {filteredMappedMappings.length} of {mappedMappings.length}{" "}
+                    mapped schemes
                   </span>
                   <span className="text-parchment-600">·</span>
                   <span>{mappingSummary.reviewed} reviewed</span>
@@ -754,12 +776,6 @@ export default function BenchmarkClient() {
                     {mappingSummary.needs_review}{" "}
                     {mappingSummary.needs_review === 1 ? "needs" : "need"} review
                   </span>
-                  {mappingSummary.unmapped > 0 && (
-                    <>
-                      <span className="text-parchment-600">·</span>
-                      <span>{mappingSummary.unmapped} unmapped</span>
-                    </>
-                  )}
                 </div>
                 <div className="flex flex-col gap-3 border-b border-warm-100/15 bg-ink-900/40 px-5 py-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-parchment-300">
@@ -866,7 +882,7 @@ export default function BenchmarkClient() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-warm-100/10">
-                      {filteredMappings.map((item) => (
+                      {filteredMappedMappings.map((item) => (
                         <MappingRow
                           busy={busy}
                           item={item}
@@ -879,9 +895,9 @@ export default function BenchmarkClient() {
                       ))}
                     </tbody>
                   </table>
-                  {filteredMappings.length === 0 && (
+                  {filteredMappedMappings.length === 0 && (
                     <p className="px-5 py-8 text-center text-sm text-parchment-400">
-                      No schemes match the current filter.
+                      No mapped schemes match the current filter.
                     </p>
                   )}
                 </div>
@@ -892,12 +908,40 @@ export default function BenchmarkClient() {
           <section id="unmapped-schemes" className="panel overflow-hidden">
             <div className="border-b border-warm-100/15 px-5 py-4">
               <h2 className="text-base font-semibold text-parchment-100">
-                2. Unmapped schemes — apply suggestions in bulk
+                B. Unmapped Schemes & Folios
               </h2>
               <p className="mt-1 max-w-4xl text-xs text-parchment-400">
-                These schemes have no benchmark mapping. High-confidence suggestions are shown
-                where available. Select schemes and apply a benchmark in bulk.
+                These schemes and folios still need a benchmark mapping. High-confidence suggestions are shown
+                where available. Select schemes and apply a benchmark in bulk — mapped items immediately move to Section A.
               </p>
+            </div>
+            <div className="flex flex-col gap-3 border-b border-warm-100/15 px-5 py-3 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-parchment-400">
+                <span>
+                  {unmappedMappings.length} unmapped scheme(s) ·{" "}
+                  {unmappedMappings.reduce((sum, item) => sum + item.folio_count, 0).toLocaleString("en-IN")} folios need mapping
+                </span>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <SearchableSelect
+                  label="Benchmark for bulk mapping"
+                  options={mappings?.available_benchmarks ?? []}
+                  value={unmappedBulkBenchmark}
+                  onChange={setUnmappedBulkBenchmark}
+                  placeholder="Benchmark for selected schemes…"
+                />
+                <button
+                  className="btn-primary whitespace-nowrap px-3 py-2 text-xs"
+                  disabled={
+                    busy || unmappedSelected.size === 0 || !unmappedBulkBenchmark
+                  }
+                  onClick={() => void handleUnmappedBulkApplyFromDropdown()}
+                  title="Apply one benchmark to every selected unmapped scheme and all of their folios"
+                  type="button"
+                >
+                  {busy ? "Applying..." : "Apply to selected"}
+                </button>
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1380px] border-collapse text-left text-sm">
@@ -985,16 +1029,13 @@ export default function BenchmarkClient() {
                                 <p className="mt-0.5 text-[10px] leading-4 text-amber-200/60">
                                   Reason: {item.suggestion_reason}
                                   {item.suggestion_confidence && (
-                                    <span className={`ml-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium
-                                      ${item.suggestion_confidence === 'high' ? 'bg-emerald-400/20 text-emerald-300' :
-                                       item.suggestion_confidence === 'medium' ? 'bg-amber-400/20 text-amber-300' :
-                                       'bg-rose-400/20 text-rose-300'}`}>
-                                    {item.suggestion_confidence.toUpperCase()}
-                                  </span>
+                                    <span className={confidenceBadgeClass(item.suggestion_confidence)}>
+                                     {item.suggestion_confidence.toUpperCase()}
+                                   </span>
                                   )}
                                   {item.suggestion_match_type && (
                                     <span className="ml-1.5 text-[9px] text-amber-300/70">
-                                      ({item.suggestion_match_type.replace('_', ' ')})
+                                      ({item.suggestion_match_type.replace("_", " ")})
                                     </span>
                                   )}
                                 </p>
@@ -1006,10 +1047,7 @@ export default function BenchmarkClient() {
                         </td>
                         <td className="px-4 py-4 text-center">
                           {item.suggestion_confidence && (
-                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium
-                              ${item.suggestion_confidence === 'high' ? 'bg-emerald-400/20 text-emerald-300' :
-                               item.suggestion_confidence === 'medium' ? 'bg-amber-400/20 text-amber-300' :
-                               'bg-rose-400/20 text-rose-300'}`}>
+                            <span className={confidenceBadgeClass(item.suggestion_confidence)}>
                             {item.suggestion_confidence.toUpperCase()}
                           </span>
                           )}
@@ -1035,8 +1073,8 @@ export default function BenchmarkClient() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-col gap-3 border-b border-warm-100/15 px-5 py-4 lg:flex-row lg:items-end lg:justify-between">
-              <div className="flex flex-wrap items-center gap-3 border-b border-warm-100/15 px-5 py-3 text-xs text-parchment-400 lg:border-0 lg:p-0">
+            <div className="flex flex-col gap-3 border-b border-warm-100/15 px-5 py-3 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-parchment-400">
                 <span>
                   {unmappedMappings.length} unmapped scheme(s)
                   {unmappedSelected.size > 0 && (
@@ -1064,26 +1102,6 @@ export default function BenchmarkClient() {
                   Select all ({unmappedMappings.length.toLocaleString("en-IN")})
                 </button>
               </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <SearchableSelect
-                  label="Benchmark for selected unmapped schemes"
-                  options={mappings?.available_benchmarks ?? []}
-                  value={unmappedBulkBenchmark}
-                  onChange={setUnmappedBulkBenchmark}
-                  placeholder="Benchmark for selected schemes…"
-                />
-                <button
-                  className="btn-primary whitespace-nowrap px-3 py-2 text-xs"
-                  disabled={
-                    busy || unmappedSelected.size === 0 || !unmappedBulkBenchmark
-                  }
-                  onClick={() => void handleUnmappedBulkApplyFromDropdown()}
-                  title="Apply one benchmark to every selected unmapped scheme and all of their folios"
-                  type="button"
-                >
-                  {busy ? "Applying..." : "Apply to selected"}
-                </button>
-              </div>
             </div>
           </section>
 
@@ -1094,8 +1112,8 @@ export default function BenchmarkClient() {
                   3. Refresh TRI Data from NSE
                 </h2>
                 <p className="mt-1 text-xs text-parchment-400">
-                  Fetches Total Return Index data from NSE for all mapped benchmarks (last 5 years).
-                  Only benchmarks with scheme mappings are queried.
+                  Fetches Total Return Index data from NSE for mapped benchmarks only.
+                  Only benchmarks with scheme mappings are queried. Reuses stored TRI data and fetches only missing/newer dates.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
@@ -1251,17 +1269,9 @@ function MappingRow({
               <p className="mt-0.5 text-[10px] leading-4 text-amber-200/60">
                 Reason: {item.suggestion_reason}
                 {item.suggestion_confidence && (
-                  <span className={`ml-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium
-                    ${item.suggestion_confidence === 'high' ? 'bg-emerald-400/20 text-emerald-300' :
-                     item.suggestion_confidence === 'medium' ? 'bg-amber-400/20 text-amber-300' :
-                     'bg-rose-400/20 text-rose-300'}`}>
-                  {item.suggestion_confidence.toUpperCase()}
-                </span>
-                )}
-                {item.suggestion_match_type && (
-                  <span className="ml-1.5 text-[9px] text-amber-300/70">
-                    ({item.suggestion_match_type.replace('_', ' ')})
-                  </span>
+                  <span className={confidenceBadgeClass(item.suggestion_confidence)}>
+                   {item.suggestion_confidence.toUpperCase()}
+                 </span>
                 )}
               </p>
             )}
@@ -1272,7 +1282,7 @@ function MappingRow({
         <MappingStatusBadge item={item} />
       </td>
       <td className="px-4 py-4 text-right">
-        {item.review_status !== "reviewed" && isEditing && (
+        {isEditing ? (
           <button
             className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs"
             disabled={busy}
@@ -1281,17 +1291,7 @@ function MappingRow({
           >
             Save
           </button>
-        )}
-        {item.review_status !== "reviewed" && !isEditing && (
-          <button
-            className="btn-secondary whitespace-nowrap px-3 py-1.5 text-xs"
-            disabled={busy}
-            onClick={() => setIsEditing(true)}
-            type="button"
-          >
-            Edit
-          </button>
-        )}
+        ) : null}
       </td>
     </tr>
   );

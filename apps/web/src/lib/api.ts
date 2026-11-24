@@ -202,7 +202,7 @@ export const api = {
       body: formData,
     }),
   refreshBenchmarkLevels: (years: number) =>
-    request<{ succeeded: number; failed: number; attempted: number; date_range: { from: string; to: string }; errors: { benchmark: string; error: string }[] }>(
+    request<{ succeeded: number; failed: number; attempted: number; date_range: { from: string; to: string }; stats: { created: number; updated: number; skipped: number }; unsupported: string[]; benchmarks: string[]; errors: { benchmark: string; error: string }[] }>(
       "/api/v1/benchmarks/levels/refresh",
       {
         method: "POST",

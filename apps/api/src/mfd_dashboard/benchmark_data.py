@@ -554,19 +554,28 @@ def refresh_benchmark_levels(
 
     If benchmark_names is provided, only fetch for those benchmarks.
     Otherwise, fetch for all benchmarks that have at least one mapped scheme.
+    Reuses already stored TRI data and fetches only missing or newer dates.
     """
     from mfd_dashboard.tri_fetcher import NseTriFetcher
     from mfd_dashboard.benchmark_mappings import (
         DEFAULT_BENCHMARK,
         available_benchmark_names,
     )
+    from mfd_dashboard.db.models import SchemeBenchmark, Scheme
 
-    # Determine which benchmarks to fetch
+    # Determine which benchmarks to fetch - only those with mapped schemes
     if benchmark_names is None:
-        # Get all benchmarks that have mapped schemes
-        available = available_benchmark_names(db, include_master=False, include_default=False)
-        # Filter out default/unmapped
-        to_fetch = [name for name in available if name != DEFAULT_BENCHMARK]
+        # Get benchmarks that have at least one reviewed mapping
+        mapped_benchmarks = db.scalars(
+            select(SchemeBenchmark.benchmark_name)
+            .join(Scheme, Scheme.id == SchemeBenchmark.scheme_id)
+            .where(
+                SchemeBenchmark.benchmark_name != DEFAULT_BENCHMARK,
+                SchemeBenchmark.status == "reviewed",
+            )
+            .distinct()
+        ).all()
+        to_fetch = list(mapped_benchmarks)
     else:
         to_fetch = [name for name in benchmark_names if name != DEFAULT_BENCHMARK]
 
@@ -576,7 +585,7 @@ def refresh_benchmark_levels(
             "succeeded": 0,
             "failed": 0,
             "benchmarks": [],
-            "message": "No benchmarks to fetch",
+            "message": "No benchmarks with reviewed mappings to fetch",
         }
 
     fetcher = NseTriFetcher()
@@ -590,10 +599,11 @@ def refresh_benchmark_levels(
     # Fetch TRI data
     fetched_data = fetcher.fetch_tri_history_bulk(supported, from_date, to_date)
 
-    # Store in database
+    # Store in database - only insert new dates, update existing if different
     now = datetime.now(timezone.utc)
     created = 0
     updated = 0
+    skipped = 0
     errors: list[dict[str, Any]] = []
 
     for benchmark_name, rows in fetched_data.items():
@@ -617,6 +627,8 @@ def refresh_benchmark_levels(
                     item.level = level
                     item.imported_at = datetime.now(timezone.utc)
                     updated += 1
+                else:
+                    skipped += 1
             else:
                 db.add(BenchmarkLevel(
                     benchmark_name=benchmark_name,
@@ -630,7 +642,7 @@ def refresh_benchmark_levels(
 
     db.commit()
 
-    # Return summary
+    # Return summary with progress info
     return {
         "attempted": len(supported),
         "succeeded": len(fetched_data),
@@ -640,6 +652,11 @@ def refresh_benchmark_levels(
         "date_range": {
             "from": from_date.isoformat(),
             "to": date.today().isoformat(),
+        },
+        "stats": {
+            "created": created,
+            "updated": updated,
+            "skipped": skipped,
         },
         "errors": errors,
     }

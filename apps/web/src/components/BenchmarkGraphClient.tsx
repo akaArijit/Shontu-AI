@@ -32,7 +32,11 @@ import type {
 
 type PerformanceFilter =
   | "all"
-  | Extract<GraphPerformance, "ahead" | "behind" | "not_available" | "needs_review">;
+  | "outperforming"
+  | "underperforming"
+  | "in_line"
+  | "not_available"
+  | "needs_review";
 
 function SummaryCard({
   label,
@@ -86,6 +90,25 @@ function clientKey(folio: BenchmarkGraphFolio): string {
   return folio.client_id === null ? "unmatched" : String(folio.client_id);
 }
 
+function performanceFilterLabel(filter: PerformanceFilter): string {
+  switch (filter) {
+    case "all":
+      return "All";
+    case "outperforming":
+      return "Outperforming";
+    case "underperforming":
+      return "Underperforming";
+    case "in_line":
+      return "In line";
+    case "not_available":
+      return "Not available";
+    case "needs_review":
+      return "Needs review";
+    default:
+      return "All";
+  }
+}
+
 export default function BenchmarkGraphClient() {
   const [data, setData] = useState<BenchmarkGraphResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -94,8 +117,6 @@ export default function BenchmarkGraphClient() {
   const deferredQuery = useDeferredValue(query);
   const [performanceFilter, setPerformanceFilter] =
     useState<PerformanceFilter>("all");
-  const [benchmarkFilter, setBenchmarkFilter] = useState("all");
-  const [clientFilter, setClientFilter] = useState("all");
   const [selectedClusterId, setSelectedClusterId] = useState<string | null>(
     null,
   );
@@ -189,36 +210,9 @@ export default function BenchmarkGraphClient() {
     return result;
   }, [allFolios]);
 
-  const clientOptions = useMemo(() => {
-    const grouped = new Map<
-      string,
-      { key: string; name: string; count: number }
-    >();
-    for (const folio of allFolios) {
-      const key = clientKey(folio);
-      const existing = grouped.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        grouped.set(key, {
-          key,
-          name:
-            folio.client_id === null
-              ? "Unmatched client"
-              : folio.client_name,
-          count: 1,
-        });
-      }
-    }
-    return [...grouped.values()].sort((left, right) =>
-      left.name.localeCompare(right.name),
-    );
-  }, [allFolios]);
-
   const visibleClusterIds = useMemo(() => {
-    if (benchmarkFilter !== "all") return new Set([benchmarkFilter]);
     return new Set(clusters.map((cluster) => cluster.id));
-  }, [benchmarkFilter, clusters]);
+  }, [clusters]);
 
   const visibleFolioIds = useMemo(() => {
     const visible = new Set<string>();
@@ -231,21 +225,12 @@ export default function BenchmarkGraphClient() {
         ) {
           continue;
         }
-        if (clientFilter !== "all" && clientKey(folio) !== clientFilter) {
-          continue;
-        }
         visible.add(folio.id);
       }
     }
     return visible;
-  }, [
-    clientFilter,
-    clusters,
-    performanceFilter,
-    visibleClusterIds,
-  ]);
+  }, [clusters, performanceFilter, visibleClusterIds]);
 
-  const filterKey = `${performanceFilter}|${clientFilter}|${benchmarkFilter}`;
   const search = deferredQuery.trim().toLowerCase();
   const searchActive = search.length > 0;
 
@@ -293,11 +278,6 @@ export default function BenchmarkGraphClient() {
   ]);
 
   const matchCount = matchedFolioIds.size + matchedClusterIds.size;
-  const searchKey = `${search}|${filterKey}|${matchCount}`;
-  const filtersActive =
-    performanceFilter !== "all" ||
-    benchmarkFilter !== "all" ||
-    clientFilter !== "all";
 
   const selectedCluster = useMemo(
     () =>
@@ -319,8 +299,7 @@ export default function BenchmarkGraphClient() {
 
   function clearFilters() {
     setPerformanceFilter("all");
-    setClientFilter("all");
-    setBenchmarkFilter("all");
+    setQuery("");
   }
 
   const showEmptyGraph =
@@ -384,40 +363,60 @@ export default function BenchmarkGraphClient() {
             />
             <SummaryCard
               label="Folios"
-              value={data?.summary.folios ?? 0}
+              value={visibleFolioCount}
               note={`${visibleFolioCount.toLocaleString("en-IN")} shown by filters`}
             />
             <SummaryCard
-              label="Ahead"
-              value={data?.summary.ahead ?? 0}
+              label="Outperforming"
+              value={
+                data?.summary.ahead ?? 0
+              }
               note="Green nodes"
               tone="text-emerald-300"
-              onClick={() => setPerformanceFilter(performanceFilter === "ahead" ? "all" : "ahead")}
-              active={performanceFilter === "ahead"}
+              onClick={() =>
+                setPerformanceFilter(performanceFilter === "outperforming" ? "all" : "outperforming")
+              }
+              active={performanceFilter === "outperforming"}
             />
             <SummaryCard
-              label="Behind"
+              label="Underperforming"
               value={data?.summary.behind ?? 0}
               note="Red nodes"
               tone="text-rose-300"
-              onClick={() => setPerformanceFilter(performanceFilter === "behind" ? "all" : "behind")}
-              active={performanceFilter === "behind"}
+              onClick={() =>
+                setPerformanceFilter(performanceFilter === "underperforming" ? "all" : "underperforming")
+              }
+              active={performanceFilter === "underperforming"}
             />
             <SummaryCard
-              label="Not available"
-              value={data?.summary.not_available ?? 0}
-              note="Grey comparison gaps"
-              tone="text-parchment-300"
-              onClick={() => setPerformanceFilter(performanceFilter === "not_available" ? "all" : "not_available")}
-              active={performanceFilter === "not_available"}
+              label="In line"
+              value={data?.summary.in_line ?? 0}
+              note="Yellow nodes"
+              tone="text-amber-300"
+              onClick={() =>
+                setPerformanceFilter(performanceFilter === "in_line" ? "all" : "in_line")
+              }
+              active={performanceFilter === "in_line"}
             />
             <SummaryCard
               label="Needs review"
               value={data?.summary.needs_review ?? 0}
               note="Amber mapping or data"
               tone="text-amber-300"
-              onClick={() => setPerformanceFilter(performanceFilter === "needs_review" ? "all" : "needs_review")}
+              onClick={() =>
+                setPerformanceFilter(performanceFilter === "needs_review" ? "all" : "needs_review")
+              }
               active={performanceFilter === "needs_review"}
+            />
+            <SummaryCard
+              label="Not available"
+              value={data?.summary.not_available ?? 0}
+              note="Grey comparison gaps"
+              tone="text-parchment-300"
+              onClick={() =>
+                setPerformanceFilter(performanceFilter === "not_available" ? "all" : "not_available")
+              }
+              active={performanceFilter === "not_available"}
             />
           </div>
 
@@ -428,11 +427,15 @@ export default function BenchmarkGraphClient() {
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                Green = Ahead of benchmark
+                Green = Outperforming benchmark
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-                Red = Behind benchmark
+                Red = Underperforming benchmark
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#c8b59e]" />
+                Yellow = In line with benchmark
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#8a8178]" />
@@ -490,45 +493,26 @@ export default function BenchmarkGraphClient() {
                     value={query}
                   />
                 </label>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <label className="block">
-                    <span className="eyebrow">Performance</span>
-                    <select
-                      aria-label="Filter by performance"
-                      className="field mt-1.5 w-full px-3 py-2.5 text-sm"
-                      onChange={(event) =>
-                        setPerformanceFilter(
-                          event.target.value as PerformanceFilter,
-                        )
-                      }
-                      value={performanceFilter}
-                    >
-                      <option value="all">Show all folios</option>
-                      <option value="ahead">Only outperforming</option>
-                      <option value="behind">Only underperforming</option>
-                      <option value="not_available">Only not available</option>
-                      <option value="needs_review">Only needs review</option>
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="eyebrow">Benchmark</span>
-                    <SearchableSelect
-                      options={["all", ...clusters.map((cluster) => cluster.id)]}
-                      value={benchmarkFilter}
-                      onChange={setBenchmarkFilter}
-                      placeholder="All benchmarks"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="eyebrow">Client</span>
-                    <SearchableSelect
-                      options={["all", ...clientOptions.map((client) => client.key)]}
-                      value={clientFilter}
-                      onChange={setClientFilter}
-                      placeholder="All clients"
-                    />
-                  </label>
-                </div>
+                <label className="block min-w-[220px]">
+                  <span className="eyebrow">Performance Sector</span>
+                  <select
+                    aria-label="Filter by performance sector"
+                    className="field mt-1.5 w-full px-3 py-2.5 text-sm"
+                    onChange={(event) =>
+                      setPerformanceFilter(
+                        event.target.value as PerformanceFilter,
+                      )
+                    }
+                    value={performanceFilter}
+                  >
+                    <option value="all">All</option>
+                    <option value="outperforming">Outperforming</option>
+                    <option value="underperforming">Underperforming</option>
+                    <option value="in_line">In line</option>
+                    <option value="not_available">Not available</option>
+                    <option value="needs_review">Needs review</option>
+                  </select>
+                </label>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 border-t border-warm-100/10 pt-3 text-xs text-parchment-400">
@@ -562,8 +546,8 @@ export default function BenchmarkGraphClient() {
                     !searchActive
                       ? "Enter a search term to focus matching nodes"
                       : matchCount === 0
-                        ? "No matching nodes to focus"
-                        : "Zoom to the matching nodes"
+                      ? "No matching nodes to focus"
+                      : "Zoom to the matching nodes"
                   }
                   type="button"
                 >
@@ -598,20 +582,20 @@ export default function BenchmarkGraphClient() {
                 </button>
                 <button
                   className="font-medium text-copper-300 hover:text-copper-200 disabled:cursor-not-allowed disabled:text-parchment-500 disabled:hover:text-parchment-500"
-                  disabled={!filtersActive}
+                  disabled={performanceFilter === "all"}
                   onClick={clearFilters}
                   title={
-                    filtersActive
-                      ? "Reset performance, benchmark and client filters"
+                    performanceFilter !== "all"
+                      ? "Reset performance sector filter"
                       : "No filters are active"
                   }
                   type="button"
                 >
                   Clear filters
                 </button>
-                {filtersActive && (
+                {performanceFilter !== "all" && (
                   <span className="rounded-full border border-copper-400/20 bg-copper-400/10 px-2 py-0.5 text-[10px] font-medium text-copper-200">
-                    Filters active
+                    Filter: {performanceFilterLabel(performanceFilter)}
                   </span>
                 )}
               </div>
@@ -635,8 +619,8 @@ export default function BenchmarkGraphClient() {
                     No benchmarks match this filter
                   </h2>
                   <p className="max-w-sm text-sm leading-6 text-parchment-400">
-                    Clear the benchmark filter to bring every cluster back into
-                    view. Folio filters never remove the benchmark nuclei.
+                    Clear the performance sector filter to bring every cluster back into
+                    view.
                   </p>
                   <button
                     className="btn-secondary mt-1 px-3 py-1.5 text-xs"
@@ -649,7 +633,7 @@ export default function BenchmarkGraphClient() {
               ) : (
                 <BenchmarkGraph
                   clusters={clusters}
-                  filterKey={filterKey}
+                  filterKey={performanceFilter}
                   fullscreen={isFullscreen}
                   layout={layout}
                   matchCount={matchCount}
@@ -669,7 +653,7 @@ export default function BenchmarkGraphClient() {
                   onToggleFullscreen={() => void toggleFullscreen()}
                   ref={graphRef}
                   searchActive={searchActive}
-                  searchKey={searchKey}
+                  searchKey={`${search}|${performanceFilter}|${matchCount}`}
                   selectedClusterId={selectedClusterId}
                   selectedFolioId={selectedFolioId}
                   visibleClusterIds={visibleClusterIds}
@@ -681,8 +665,9 @@ export default function BenchmarkGraphClient() {
                   className="bg-[#433229] ring-2 ring-copper-400/50"
                   label="Benchmark nucleus"
                 />
-                <LegendDot className="bg-emerald-400" label="Ahead" />
-                <LegendDot className="bg-rose-400" label="Behind" />
+                <LegendDot className="bg-emerald-400" label="Outperforming" />
+                <LegendDot className="bg-rose-400" label="Underperforming" />
+                <LegendDot className="bg-[#c8b59e]" label="In line" />
                 <LegendDot className="bg-parchment-400" label="Not available" />
                 <LegendDot className="bg-amber-400" label="Needs review" />
                 <span className="ml-auto text-[10px] text-parchment-500">
