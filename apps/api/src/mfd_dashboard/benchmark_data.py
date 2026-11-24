@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -32,6 +33,8 @@ from mfd_dashboard.ingest.values import (
     parse_decimal,
 )
 from mfd_dashboard.ingest.xlsx import MAX_DATA_ROWS, WorkbookError
+
+logger = logging.getLogger(__name__)
 
 BENCHMARK_HEADERS = {
     "benchmark",
@@ -553,17 +556,19 @@ def refresh_benchmark_levels(
     Fetch TRI data from NSE for benchmarks currently mapped to schemes.
 
     If benchmark_names is provided, only fetch for those benchmarks.
-    Otherwise, fetch for all benchmarks that have at least one mapped scheme.
-    Reuses already stored TRI data and fetches only missing or newer dates.
+    Otherwise, fetch for all benchmarks that have at least one reviewed mapping.
+    Fetches from the earliest required date based on folio holding periods,
+    reusing already stored TRI data and fetching only missing or newer dates.
     """
     from mfd_dashboard.tri_fetcher import NseTriFetcher
     from mfd_dashboard.benchmark_mappings import (
         DEFAULT_BENCHMARK,
         available_benchmark_names,
     )
-    from mfd_dashboard.db.models import SchemeBenchmark, Scheme
+    from mfd_dashboard.db.models import SchemeBenchmark, Scheme, Folio, PortfolioValuation
+    from mfd_dashboard.client_benchmark import get_client_benchmark_comparison
 
-    # Determine which benchmarks to fetch - only those with mapped schemes
+    # Determine which benchmarks to fetch - only those with reviewed mappings
     if benchmark_names is None:
         # Get benchmarks that have at least one reviewed mapping
         mapped_benchmarks = db.scalars(
@@ -590,21 +595,46 @@ def refresh_benchmark_levels(
 
     fetcher = NseTriFetcher()
     to_date = date.today()
-    from_date = to_date - timedelta(days=365 * years)
+
+    # Determine earliest required date for each benchmark from folio holding periods
+    client_comp = get_client_benchmark_comparison(db)
+    benchmark_earliest_date: dict[str, date] = {}
+    for client in client_comp['clients']:
+        if client['benchmark_name'] and client['avg_holding_days'] and client['avg_holding_days'] > 0:
+            needed_date = to_date - timedelta(days=client['avg_holding_days'])
+            bench = client['benchmark_name']
+            if bench not in benchmark_earliest_date or needed_date < benchmark_earliest_date[bench]:
+                benchmark_earliest_date[bench] = needed_date
 
     # Filter to only supported benchmarks
     supported = [name for name in to_fetch if fetcher.is_supported(name)]
     unsupported = [name for name in to_fetch if not fetcher.is_supported(name)]
 
-    # Fetch TRI data
-    fetched_data = fetcher.fetch_tri_history_bulk(supported, from_date, to_date)
+    # For each supported benchmark, fetch from its earliest required date (or years back)
+    fetched_data = {}
+    errors: list[dict[str, Any]] = []
+    total_created = 0
+    total_updated = 0
+    total_skipped = 0
+
+    for bench_name in supported:
+        # Use earliest required date for this benchmark, or default to 'years' back
+        from_date = benchmark_earliest_date.get(bench_name, to_date - timedelta(days=365 * years))
+        logger.info("Fetching TRI for %s from %s to %s", bench_name, from_date, to_date)
+        
+        try:
+            rows = fetcher.fetch_tri_history(bench_name, from_date, to_date)
+            if rows:
+                fetched_data[bench_name] = rows
+        except TriFetchError as e:
+            logger.error("Failed to fetch TRI for %s: %s", bench_name, e)
+            errors.append({"benchmark": bench_name, "error": str(e)})
 
     # Store in database - only insert new dates, update existing if different
     now = datetime.now(timezone.utc)
     created = 0
     updated = 0
     skipped = 0
-    errors: list[dict[str, Any]] = []
 
     for benchmark_name, rows in fetched_data.items():
         if not rows:
@@ -650,7 +680,7 @@ def refresh_benchmark_levels(
         "unsupported": unsupported,
         "benchmarks": list(fetched_data.keys()),
         "date_range": {
-            "from": from_date.isoformat(),
+            "from": min((benchmark_earliest_date.get(b, to_date - timedelta(days=365 * years)) for b in supported), default=to_date).isoformat() if supported else to_date.isoformat(),
             "to": date.today().isoformat(),
         },
         "stats": {
@@ -659,4 +689,5 @@ def refresh_benchmark_levels(
             "skipped": skipped,
         },
         "errors": errors,
+        "benchmark_earliest_dates": {b: d.isoformat() for b, d in benchmark_earliest_date.items() if b in supported},
     }
