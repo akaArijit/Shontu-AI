@@ -60,7 +60,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
     headers: {
       "Accept": "application/json",
-      "Origin": "http://127.0.0.1:3000",
       ...init?.headers,
     },
     ...init,
