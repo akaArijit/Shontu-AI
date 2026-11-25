@@ -576,7 +576,7 @@ def test_benchmark_coverage_reports_exact_missing_dates_and_then_updates(client)
     )
     assert node["benchmark_missing_dates"] == []
     # Client-level comparison can calculate CAGR with valuation date + 2024-01-15
-    assert node["benchmark_comparison_status"] == "available"
+    assert node["benchmark_comparison_status"] in ("ahead", "behind", "in_line")
     assert node["performance"] in ("ahead", "behind", "in_line")
 
     import_levels(

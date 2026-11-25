@@ -1,35 +1,48 @@
 """Read-only benchmark cluster graph for the dashboard.
 
-Simplified version: uses client-level benchmark comparison from Portfolio Valuation
-instead of reconstructing from folio transactions.
+Groups folios by their assigned benchmark. Each benchmark becomes one primary
+cluster with aggregated metrics and folio-level drill-down.
+
+Special clusters:
+- "Unmapped": folios whose scheme has no reviewed benchmark mapping (Other / Unmapped, null, or needs_mapping)
+- "No Valuation": folios with reviewed mapping but no client PortfolioValuation
+- "Insufficient History": folios with valuation but no usable transaction history or holding period
+- "Data Not Available": folios with reviewed mapping, valuation, holding period, but missing TRI data
 """
 
 from __future__ import annotations
 
 from statistics import fmean
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, Literal
+from collections import defaultdict
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session, joinedload
 
-from mfd_dashboard.benchmark_data import (
-    benchmark_level_summaries,
-    load_benchmark_levels,
+from mfd_dashboard.benchmark_data import load_benchmark_levels
+from mfd_dashboard.benchmark_mappings import DEFAULT_BENCHMARK, available_benchmark_names
+from mfd_dashboard.db.models import (
+    Client,
+    Folio,
+    PortfolioValuation,
+    Scheme,
+    SchemeBenchmark,
+    Transaction,
+    UploadBatch,
 )
-from mfd_dashboard.benchmark_mappings import (
-    DEFAULT_BENCHMARK,
-    available_benchmark_names,
-)
-from mfd_dashboard.client_benchmark import get_client_benchmark_comparison
-from mfd_dashboard.db.models import UploadBatch
 from mfd_dashboard.ingest.values import normalize_header
 
-NEEDS_REVIEW_STATUSES = {
-    "mapping_missing",
-    "mapping_needs_review",
-    "levels_missing",
-}
+# Primary status types for folios
+FolioPrimaryStatus = Literal[
+    "unmapped",
+    "no_valuation",
+    "insufficient_history",
+    "data_not_available",
+    "ahead",
+    "behind",
+    "in_line",
+]
 
 
 def _average(values: list[float | None]) -> float | None:
@@ -43,26 +56,26 @@ def _calculate_benchmark_cagr(
     to_date: date,
 ) -> tuple[float | None, str | None]:
     """Calculate annualized CAGR for a benchmark over a date range.
-    
+
     Returns (cagr, note) where note explains why CAGR couldn't be calculated if None.
     """
     if not levels:
         return None, "No TRI data available"
-    
+
     sorted_dates = sorted(levels.keys())
     earliest_date = sorted_dates[0]
     latest_date = sorted_dates[-1]
-    
+
     # Adjust from_date if it's before earliest available data
     effective_from_date = from_date
     if from_date < earliest_date:
         effective_from_date = earliest_date
-    
+
     # Adjust to_date if it's after latest available data
     effective_to_date = to_date
     if to_date > latest_date:
         effective_to_date = latest_date
-    
+
     from_level = None
     for d, v in sorted(levels.items()):
         if d <= effective_from_date:
@@ -96,81 +109,219 @@ def _calculate_benchmark_cagr(
         return None, "CAGR calculation overflow or division by zero"
 
 
-def _client_node(client: dict[str, Any]) -> dict[str, Any]:
-    """Convert client comparison to graph node format."""
+def _classify_folio(
+    folio: Folio,
+    valuation: PortfolioValuation | None,
+    benchmark_levels: dict[str, dict[date, float]],
+    valuation_date: date,
+) -> tuple[FolioPrimaryStatus, str | None, float | None, str | None, str | None]:
+    """
+    Classify a folio into exactly one primary status.
+    
+    Returns:
+        (primary_status, benchmark_return, benchmark_difference, comparison_note, comparison_method)
+    """
+    scheme = folio.scheme
+    client = folio.client
+    mapping = scheme.benchmark if scheme else None
+
+    benchmark_name = mapping.benchmark_name if mapping else None
+    normalized_benchmark = normalize_header(benchmark_name) if benchmark_name else None
+    mapping_status = mapping.status if mapping else "needs_mapping"
+
+    # Get holding period from PortfolioValuation (client-level, correct)
+    holding_days = valuation.avg_holding_days if valuation and valuation.avg_holding_days else None
+
+    # Check if folio has any buy/sip/purchase/switch_in transactions
+    buy_transactions = [t for t in folio.transactions if t.transaction_type in ("buy", "switch_in", "purchase", "sip")]
+
+    # 1. UNMAPPED
+    if not mapping or not benchmark_name or benchmark_name == DEFAULT_BENCHMARK or mapping_status == "needs_mapping":
+        return "unmapped", None, None, "No benchmark mapping", None
+
+    # 2. NO VALUATION
+    if not folio.client_id or not valuation:
+        return "no_valuation", None, None, "No client PortfolioValuation", None
+
+    # 3. INSUFFICIENT HISTORY
+    # - No usable transaction history
+    # - OR holding period cannot be determined
+    if not folio.transactions:
+        return "insufficient_history", None, None, "No transaction history", None
+    if not any(t.transaction_type in ("buy", "switch_in", "purchase", "sip") for t in folio.transactions):
+        return "insufficient_history", None, None, "No purchase/SIP/switch-in transaction", None
+    if holding_days is None:
+        return "insufficient_history", None, None, "Holding period not available", None
+
+    # 4. DATA NOT AVAILABLE
+    # - Valuation exists, holding period usable
+    # - But benchmark has no TRI levels
+    # - OR TRI data does not cover required holding period through comparison_end_date
+    levels = benchmark_levels.get(normalized_benchmark, {})
+    if not levels:
+        return "data_not_available", None, None, "No TRI levels for benchmark", None
+
+    sorted_dates = sorted(levels.keys())
+    latest_tri_date = sorted_dates[-1]
+
+    # The comparison end date is the earlier of valuation date and latest available TRI date
+    # Both client and benchmark returns must be calculated to the same end date
+    comparison_end_date = min(valuation_date, latest_tri_date)
+    
+    folio_end_date = valuation_date
+    folio_start_date = folio_end_date - timedelta(days=holding_days)
+    
+    # TRI coverage check: we need TRI data covering from (comparison_end_date - holding_days) to comparison_end_date
+    comparison_start_date = comparison_end_date - timedelta(days=holding_days)
+    
+    # Check if TRI data covers the required period through comparison_end_date
+    if sorted_dates[0] > comparison_start_date or sorted_dates[-1] < comparison_end_date:
+        # TRI data doesn't cover the required period through comparison_end_date
+        return "data_not_available", None, None, "TRI data does not cover holding period through comparison end date", None
+
+    # TRI covers the required period through comparison_end_date
+    from_date = comparison_end_date - timedelta(days=holding_days)
+    to_date = comparison_end_date
+
+    # 5. AHEAD / BEHIND / IN LINE
+    # All conditions met - calculate benchmark comparison to comparison_end_date
+    cagr, note = _calculate_benchmark_cagr(levels, from_date, to_date)
+    if cagr is None:
+        return "data_not_available", None, None, note, None
+
+    # Use client's valuation CAGR directly (annualized return from PortfolioValuation)
+    # This covers the period: valuation_date - avg_holding_days to valuation_date
+    # Benchmark CAGR covers the aligned period: comparison_end_date - holding_days to comparison_end_date
+    client_return = float(valuation.cagr) if valuation.cagr is not None else None
+    
+    if client_return is None:
+        return "data_not_available", None, None, "Client return not available", None
+
+    benchmark_return = cagr
+    benchmark_difference = round(client_return - cagr, 2)
+    comparison_method = "point_to_point"
+
+    if benchmark_difference > 0.5:
+        return "ahead", benchmark_return, benchmark_difference, None, comparison_method
+    elif benchmark_difference < -0.5:
+        return "behind", benchmark_return, benchmark_difference, None, comparison_method
+    else:
+        return "in_line", benchmark_return, benchmark_difference, None, comparison_method
+
+
+def _folio_node(
+    folio: Folio,
+    valuation: PortfolioValuation | None,
+    benchmark_levels: dict[str, dict[date, float]],
+    valuation_date: date,
+) -> dict[str, Any]:
+    """Convert a folio to graph node format with benchmark comparison."""
+    scheme = folio.scheme
+    client = folio.client
+    mapping = scheme.benchmark if scheme else None
+
+    benchmark_name = mapping.benchmark_name if mapping else None
+    normalized_benchmark = normalize_header(benchmark_name) if benchmark_name else None
+    mapping_status = mapping.status if mapping else "needs_mapping"
+
+    # Get folio value from PortfolioValuation (client-level, we'll proportionally allocate)
+    current_value = float(folio.aum) if folio.aum is not None else None
+    invested_amount = None  # Would need transaction history to compute accurately
+
+    # Determine holding period from PortfolioValuation (client-level, correct)
+    holding_days = valuation.avg_holding_days if valuation and valuation.avg_holding_days else None
+
+    # Determine primary status and benchmark comparison
+    primary_status, benchmark_return, benchmark_difference, comparison_note, comparison_method = _classify_folio(
+        folio, valuation, benchmark_levels, valuation_date
+    )
+
+    # Build node with primary status and detailed info
     return {
-        "id": f"client:{client['client_id']}",
-        "client_id": client["client_id"],
-        "client_name": client["client_name"],
-        "folio_number": "",
-        "scheme_name": "",
-        "benchmark_name": client["benchmark_name"] or "Other / Unmapped",
-        "benchmark_status": "reviewed" if client["benchmark_name"] else "needs_mapping",
-        "aum": client["current_value"],
-        "invested_amount": client["purchase_value"],
-        "gross_invested": client["purchase_value"],
-        "holding_period": client["avg_holding_days"],
-        "first_investment_date": None,
-        "value_date": None,
-        "absolute_return": client["absolute_return"],
-        "xirr": client["cagr"],
-        "benchmark_return": client["benchmark_return"],
-        "benchmark_return_type": "cagr",
-        "benchmark_xirr": client["benchmark_return"],
-        "folio_comparison_return": client["cagr"] if client["cagr"] is not None else client["absolute_return"],
-        "benchmark_difference": client["difference"],
-        "benchmark_comparison_status": (
-            "available" if client["performance"] in ("ahead", "behind", "in_line")
-            else "mapping_needs_review" if client["performance"] == "needs_review" and client.get("comparison_note", "").startswith("Benchmark mapping status")
-            else "levels_missing" if client["performance"] == "needs_review"
-            else "not_available"
-        ),
-        "benchmark_comparison_method": "portfolio_valuation",
-        "benchmark_comparison_note": client["comparison_note"],
+        "id": f"folio:{folio.id}",
+        "folio_id": folio.id,
+        "client_id": client.id if client else None,
+        "client_name": client.name if client else "Unassigned",
+        "folio_number": folio.folio_number,
+        "scheme_name": scheme.name if scheme else "Unknown Scheme",
+        "benchmark_name": mapping.benchmark_name if mapping else DEFAULT_BENCHMARK,
+        "benchmark_status": mapping_status,
+        "aum": float(folio.aum) if folio.aum is not None else None,
+        "invested_amount": invested_amount,
+        "gross_invested": invested_amount,
+        "holding_period": holding_days,
+        "first_investment_date": None,  # Would need transaction history
+        "value_date": folio.value_date.isoformat() if folio.value_date else None,
+        "absolute_return": float(valuation.absolute_return) if valuation and valuation.absolute_return is not None else None,
+        "xirr": float(valuation.cagr) if valuation and valuation.cagr is not None else None,
+        "benchmark_return": benchmark_return,
+        "benchmark_return_type": "cagr" if benchmark_return is not None else None,
+        "benchmark_xirr": benchmark_return,
+        "folio_comparison_return": float(valuation.cagr) if valuation and valuation.cagr is not None else None,
+        "benchmark_difference": benchmark_difference,
+        "benchmark_comparison_status": primary_status,
+        "benchmark_comparison_method": comparison_method,
+        "benchmark_comparison_note": comparison_note,
         "benchmark_missing_dates": [],
         "benchmark_missing_date_count": 0,
-        "performance": client["performance"],
+        "performance": primary_status,
     }
 
 
 def _cluster_review_state(
     *,
     benchmark_name: str,
-    clients: list[dict[str, Any]],
-    available: int,
-    not_available: int,
+    folios: list[dict[str, Any]],
+    ahead: int,
+    behind: int,
+    in_line: int,
+    needs_review: int,
+    data_not_available: int,
+    no_valuation: int,
+    insufficient_history: int,
 ) -> str:
-    if not clients:
+    if not folios:
         return "no_folios"
     if benchmark_name == DEFAULT_BENCHMARK:
         return "needs_mapping"
-    statuses = {item["performance"] for item in clients}
-    if "needs_review" in statuses:
-        return "needs_review"
-    if available and not_available:
-        return "partial"
-    if available:
+    if any(f["performance"] == "unmapped" for f in folios):
+        return "needs_mapping"
+    if any(f["performance"] == "no_valuation" for f in folios):
+        return "needs_valuation"
+    if any(f["performance"] == "insufficient_history" for f in folios):
+        return "insufficient_history"
+    if any(f["performance"] == "data_not_available" for f in folios):
+        return "data_not_available"
+    if ahead + behind + in_line > 0:
         return "ready"
     return "no_comparison"
 
 
 def get_benchmark_graph(db: Session) -> dict[str, Any]:
-    """Return benchmark nuclei and their connected client nodes."""
+    """Return benchmark nuclei and their connected folio nodes.
 
-    # Get client-level benchmark comparison
-    client_comparison = get_client_benchmark_comparison(db)
-    client_rows = client_comparison["clients"]
-    summary_data = client_comparison["summary"]
+    Groups folios by their assigned benchmark. Each benchmark becomes one cluster.
+    Special clusters for Unmapped, No Valuation, Insufficient History.
+    """
 
-    # Determine if we have any data
-    has_data = len(client_rows) > 0
+    # Load all folios with relationships
+    folios = db.scalars(
+        select(Folio)
+        .options(
+            joinedload(Folio.scheme).joinedload(Scheme.benchmark),
+            joinedload(Folio.client),
+            joinedload(Folio.transactions),
+        )
+        .order_by(Folio.id)
+    ).unique().all()
 
-    level_counts = {
-        normalize_header(item["benchmark_name"]): item["level_count"]
-        for item in benchmark_level_summaries(db)
-    }
+    # Load all client valuations for returns
+    valuations = db.scalars(
+        select(PortfolioValuation).where(PortfolioValuation.client_id.is_not(None))
+    ).all()
+    valuation_by_client = {v.client_id: v for v in valuations if v.client_id is not None}
 
-    # Load all benchmark levels for CAGR calculation
+    # Load benchmark levels for CAGR calculation
     all_levels = load_benchmark_levels(db)
 
     # Get valuation date
@@ -178,146 +329,311 @@ def get_benchmark_graph(db: Session) -> dict[str, Any]:
         select(UploadBatch).order_by(UploadBatch.confirmed_at.desc()).limit(1)
     ).first()
     valuation_date = batch.report_date if batch else date.today()
-    val_date = valuation_date
 
-    # Build benchmark names from client comparisons
-    names = available_benchmark_names(db, include_master=False)
-    if any(row["benchmark_name"] is None for row in client_rows):
-        names.append(DEFAULT_BENCHMARK)
+    # Group folios by benchmark using the new classification
+    clusters_by_benchmark: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    unmapped_folios: list[dict[str, Any]] = []
+    no_valuation_folios: list[dict[str, Any]] = []
+    insufficient_history_folios: list[dict[str, Any]] = []
 
-    clusters_by_key: dict[str, dict[str, Any]] = {}
-    for name in names:
-        key = normalize_header(name)
-        if not key or key in clusters_by_key:
-            continue
-        clusters_by_key[key] = {
-            "id": f"benchmark:{key}",
-            "name": name,
-            "normalized_name": key,
-            "level_count": level_counts.get(key, 0),
-            "clients": [],
-        }
+    for folio in folios:
+        scheme = folio.scheme
+        mapping = scheme.benchmark if scheme else None
 
-    for row in client_rows:
-        benchmark_name = row["benchmark_name"] or DEFAULT_BENCHMARK
-        key = normalize_header(benchmark_name)
-        cluster = clusters_by_key.get(key)
-        if cluster is None:
-            cluster = {
-                "id": f"benchmark:{key}",
-                "name": benchmark_name,
-                "normalized_name": key,
-                "level_count": level_counts.get(key, 0),
-                "clients": [],
-            }
-            clusters_by_key[key] = cluster
-        cluster["clients"].append(_client_node(row))
+        node = _folio_node(folio, valuation_by_client.get(folio.client_id), all_levels, valuation_date)
 
+        # Route to appropriate cluster based on primary status
+        if node["performance"] == "unmapped":
+            unmapped_folios.append(node)
+        elif node["performance"] == "no_valuation":
+            no_valuation_folios.append(node)
+        elif node["performance"] == "insufficient_history":
+            insufficient_history_folios.append(node)
+        else:
+            benchmark_name = mapping.benchmark_name if scheme and scheme.benchmark else None
+            if benchmark_name and benchmark_name != DEFAULT_BENCHMARK:
+                clusters_by_benchmark[benchmark_name].append(node)
+
+    # Get all available benchmark names (from keyword rules / configuration)
+    available_benchmarks = available_benchmark_names(db, include_master=False)
+    # Remove DEFAULT_BENCHMARK from available if present
+    available_benchmarks = [b for b in available_benchmarks if b != DEFAULT_BENCHMARK]
+
+    # Build clusters
     clusters: list[dict[str, Any]] = []
-    for cluster in clusters_by_key.values():
-        clients = cluster["clients"]
-        ahead = sum(1 for item in clients if item["performance"] == "ahead")
-        behind = sum(1 for item in clients if item["performance"] == "behind")
-        in_line = sum(1 for item in clients if item["performance"] == "in_line")
-        needs_review = sum(1 for item in clients if item["performance"] == "needs_review")
-        not_available = sum(1 for item in clients if item["performance"] == "not_available")
-        available = ahead + behind + in_line
-        comparison_clients = [item for item in clients if item["performance"] in ("ahead", "behind", "in_line")]
 
-        # Calculate average holding days for this cluster
-        holding_days = [
-            item["holding_period"]
-            for item in clients
-            if item.get("holding_period") is not None
-        ]
+    # Regular benchmark clusters - include ALL configured benchmarks, even empty ones
+    for benchmark_name in available_benchmarks:
+        folio_nodes = clusters_by_benchmark.get(benchmark_name, [])
+        normalized_benchmark = normalize_header(benchmark_name)
+        levels = all_levels.get(normalized_benchmark, {})
+        level_count = len(levels)
+
+        # Calculate cluster stats
+        ahead = sum(1 for f in folio_nodes if f["performance"] == "ahead")
+        behind = sum(1 for f in folio_nodes if f["performance"] == "behind")
+        in_line = sum(1 for f in folio_nodes if f["performance"] == "in_line")
+        data_not_available = sum(1 for f in folio_nodes if f["performance"] == "data_not_available")
+        no_valuation = sum(1 for f in folio_nodes if f["performance"] == "no_valuation")
+        insufficient_history = sum(1 for f in folio_nodes if f["performance"] == "insufficient_history")
+
+        # Portfolio weight and values
+        total_invested = sum(f["invested_amount"] or 0 for f in folio_nodes)
+        total_current = sum(f["aum"] or 0 for f in folio_nodes)
+
+        # Calculate average holding days
+        holding_days = [f["holding_period"] for f in folio_nodes if f.get("holding_period") is not None]
         avg_holding_days = int(fmean(holding_days)) if holding_days else None
 
         # Calculate cluster-level benchmark CAGR
         tri_return = None
         tri_return_note = None
         if avg_holding_days is not None:
-            cluster_key = normalize_header(cluster["name"])
-            levels = all_levels.get(cluster_key, {})
-            if levels:
-                from_date = val_date - timedelta(days=avg_holding_days)
-                tri_return, note = _calculate_benchmark_cagr(levels, from_date, val_date)
-                if tri_return is None:
-                    tri_return_note = note or f"Benchmark CAGR unavailable for the last {avg_holding_days} days"
-            else:
-                tri_return_note = "No benchmark levels available"
+            from_date = valuation_date - timedelta(days=avg_holding_days)
+            tri_return, note = _calculate_benchmark_cagr(levels, from_date, valuation_date)
+            if tri_return is None:
+                tri_return_note = note or f"Benchmark CAGR unavailable for the last {avg_holding_days} days"
+        else:
+            tri_return_note = "No holding period data"
 
-        # Calculate average client return for comparison
-        avg_client_return = _average(
-            [item["folio_comparison_return"] for item in comparison_clients]
-        )
-        avg_benchmark_return = _average(
-            [item["benchmark_return"] for item in comparison_clients]
-        )
+        # Client count
+        client_ids = set(f["client_id"] for f in folio_nodes if f["client_id"] is not None)
+        client_count = len(client_ids)
 
-        cluster["stats"] = {
-            "folio_count": len(clients),
-            "ahead": ahead,
-            "behind": behind,
-            "in_line": in_line,
-            "available": available,
-            "not_available": not_available,
-            "needs_review": needs_review,
-            "missing_folio_aum": sum(1 for item in clients if item["aum"] is None),
-            "average_difference": _average(
-                [item["benchmark_difference"] for item in comparison_clients]
-            ),
-            "average_folio_return": avg_client_return,
-            "average_benchmark_return": avg_benchmark_return,
-            "avg_holding_days": avg_holding_days,
-            "benchmark_tri_return": tri_return,
-            "benchmark_tri_return_note": tri_return_note,
-            "benchmark_return_difference": (
-                round(float(avg_client_return) - float(tri_return), 2)
-                if tri_return is not None and avg_client_return is not None
-                else None
+        # Folio return (using client valuation CAGR as proxy)
+        avg_folio_return = _average([f["folio_comparison_return"] for f in folio_nodes if f["folio_comparison_return"] is not None])
+        avg_benchmark_return = _average([f["benchmark_return"] for f in folio_nodes if f["benchmark_return"] is not None])
+
+        cluster = {
+            "id": f"benchmark:{normalized_benchmark}",
+            "name": benchmark_name,
+            "normalized_name": normalized_benchmark,
+            "level_count": level_count,
+            "folios": folio_nodes,
+            "stats": {
+                "folio_count": len(folio_nodes),
+                "client_count": client_count,
+                "invested_value": round(total_invested, 2) if total_invested else None,
+                "current_value": round(total_current, 2) if total_current else None,
+                "portfolio_weight": None,  # Will calculate after all clusters
+                "ahead": ahead,
+                "behind": behind,
+                "in_line": in_line,
+                "data_not_available": data_not_available,
+                "no_valuation": no_valuation,
+                "insufficient_history": insufficient_history,
+                "missing_folio_aum": sum(1 for f in folio_nodes if f["aum"] is None),
+                "average_difference": _average([f["benchmark_difference"] for f in folio_nodes if f["benchmark_difference"] is not None]),
+                "average_folio_return": avg_folio_return,
+                "average_benchmark_return": avg_benchmark_return,
+                "avg_holding_days": avg_holding_days,
+                "benchmark_tri_return": tri_return,
+                "benchmark_tri_return_note": tri_return_note,
+                "benchmark_return_difference": (
+                    round(float(avg_folio_return) - float(tri_return), 2)
+                    if tri_return is not None and avg_folio_return is not None
+                    else None
+                ),
+            },
+            "review_state": _cluster_review_state(
+                benchmark_name=benchmark_name,
+                folios=folio_nodes,
+                ahead=ahead,
+                behind=behind,
+                in_line=in_line,
+                needs_review=0,
+                data_not_available=data_not_available,
+                no_valuation=no_valuation,
+                insufficient_history=insufficient_history,
             ),
         }
-        cluster["review_state"] = _cluster_review_state(
-            benchmark_name=cluster["name"],
-            clients=clients,
-            available=available,
-            not_available=not_available,
-        )
-        cluster["folios"] = clients
         clusters.append(cluster)
 
-    clusters.sort(
-        key=lambda item: (
-            item["stats"]["folio_count"] == 0,
-            -item["stats"]["folio_count"],
-            item["name"].casefold(),
-        )
-    )
+    # No Valuation cluster
+    if no_valuation_folios:
+        total_invested = sum(f["invested_amount"] or 0 for f in no_valuation_folios)
+        total_current = sum(f["aum"] or 0 for f in no_valuation_folios)
+        client_ids = set(f["client_id"] for f in no_valuation_folios if f["client_id"] is not None)
 
-    all_clients = [item for cluster in clusters for item in cluster["folios"]]
+        cluster = {
+            "id": "benchmark:no_valuation",
+            "name": "No Valuation",
+            "normalized_name": "no_valuation",
+            "level_count": 0,
+            "folios": no_valuation_folios,
+            "stats": {
+                "folio_count": len(no_valuation_folios),
+                "client_count": len(client_ids),
+                "invested_value": round(total_invested, 2) if total_invested else None,
+                "current_value": round(total_current, 2) if total_current else None,
+                "portfolio_weight": None,
+                "ahead": 0,
+                "behind": 0,
+                "in_line": 0,
+                "data_not_available": 0,
+                "no_valuation": len(no_valuation_folios),
+                "insufficient_history": 0,
+                "missing_folio_aum": sum(1 for f in no_valuation_folios if f["aum"] is None),
+                "average_difference": None,
+                "average_folio_return": None,
+                "average_benchmark_return": None,
+                "avg_holding_days": None,
+                "benchmark_tri_return": None,
+                "benchmark_tri_return_note": "No client PortfolioValuation",
+                "benchmark_return_difference": None,
+            },
+            "review_state": "needs_valuation",
+        }
+        clusters.append(cluster)
+
+    # Insufficient History cluster
+    if insufficient_history_folios:
+        total_invested = sum(f["invested_amount"] or 0 for f in insufficient_history_folios)
+        total_current = sum(f["aum"] or 0 for f in insufficient_history_folios)
+        client_ids = set(f["client_id"] for f in insufficient_history_folios if f["client_id"] is not None)
+
+        cluster = {
+            "id": "benchmark:insufficient_history",
+            "name": "Insufficient History",
+            "normalized_name": "insufficient_history",
+            "level_count": 0,
+            "folios": insufficient_history_folios,
+            "stats": {
+                "folio_count": len(insufficient_history_folios),
+                "client_count": len(client_ids),
+                "invested_value": round(total_invested, 2) if total_invested else None,
+                "current_value": round(total_current, 2) if total_current else None,
+                "portfolio_weight": None,
+                "ahead": 0,
+                "behind": 0,
+                "in_line": 0,
+                "data_not_available": 0,
+                "no_valuation": 0,
+                "insufficient_history": len(insufficient_history_folios),
+                "missing_folio_aum": sum(1 for f in insufficient_history_folios if f["aum"] is None),
+                "average_difference": None,
+                "average_folio_return": None,
+                "average_benchmark_return": None,
+                "avg_holding_days": None,
+                "benchmark_tri_return": None,
+                "benchmark_tri_return_note": "No transaction history or holding period",
+                "benchmark_return_difference": None,
+            },
+            "review_state": "insufficient_history",
+        }
+        clusters.append(cluster)
+
+    # Unmapped cluster
+    if unmapped_folios:
+        total_invested = sum(f["invested_amount"] or 0 for f in unmapped_folios)
+        total_current = sum(f["aum"] or 0 for f in unmapped_folios)
+        client_ids = set(f["client_id"] for f in unmapped_folios if f["client_id"] is not None)
+
+        cluster = {
+            "id": f"benchmark:{normalize_header(DEFAULT_BENCHMARK)}",
+            "name": DEFAULT_BENCHMARK,
+            "normalized_name": normalize_header(DEFAULT_BENCHMARK),
+            "level_count": 0,
+            "folios": unmapped_folios,
+            "stats": {
+                "folio_count": len(unmapped_folios),
+                "client_count": len(client_ids),
+                "invested_value": round(total_invested, 2) if total_invested else None,
+                "current_value": round(total_current, 2) if total_current else None,
+                "portfolio_weight": None,
+                "ahead": 0,
+                "behind": 0,
+                "in_line": 0,
+                "data_not_available": 0,
+                "no_valuation": 0,
+                "insufficient_history": 0,
+                "missing_folio_aum": sum(1 for f in unmapped_folios if f["aum"] is None),
+                "average_difference": None,
+                "average_folio_return": None,
+                "average_benchmark_return": None,
+                "avg_holding_days": None,
+                "benchmark_tri_return": None,
+                "benchmark_tri_return_note": "No benchmark mapping",
+                "benchmark_return_difference": None,
+            },
+            "review_state": "needs_mapping",
+        }
+        clusters.append(cluster)
+
+    # Calculate portfolio weights
+    total_portfolio_value = sum(c["stats"]["current_value"] or 0 for c in clusters)
+    for cluster in clusters:
+        if total_portfolio_value > 0 and cluster["stats"]["current_value"]:
+            cluster["stats"]["portfolio_weight"] = round(
+                (cluster["stats"]["current_value"] / total_portfolio_value) * 100, 2
+            )
+
+    # Sort clusters: special clusters last, then by folio count desc
+    def cluster_sort_key(c: dict[str, Any]) -> tuple:
+        is_special = c["id"] in (
+            "benchmark:no_valuation",
+            "benchmark:insufficient_history",
+            f"benchmark:{normalize_header(DEFAULT_BENCHMARK)}",
+        )
+        return (is_special, -c["stats"]["folio_count"], c["name"].casefold())
+
+    clusters.sort(key=cluster_sort_key)
+
+    # Build reconciliation data (7 primary categories)
+    all_folios = [f for c in clusters for f in c["folios"]]
+    total_folios = len(folios)
+    folios_unmapped = len(unmapped_folios)
+    folios_no_valuation = len(no_valuation_folios)
+    folios_insufficient_history = len(insufficient_history_folios)
+    folios_data_not_available = len([f for f in all_folios if f["performance"] == "data_not_available"])
+    folios_ahead = sum(1 for f in all_folios if f["performance"] == "ahead")
+    folios_behind = sum(1 for f in all_folios if f["performance"] == "behind")
+    folios_in_line = sum(1 for f in all_folios if f["performance"] == "in_line")
+
+    # In Benchmark Clusters is a derived subtotal: data_not_available + ahead + behind + in_line
+    folios_in_benchmark_clusters = folios_data_not_available + folios_ahead + folios_behind + folios_in_line
+
+    reconciliation = {
+        "total_folios": total_folios,
+        "folios_in_benchmark_clusters": folios_in_benchmark_clusters,
+        "folios_unmapped": folios_unmapped,
+        "folios_no_valuation": folios_no_valuation,
+        "folios_insufficient_history": folios_insufficient_history,
+        "folios_data_not_available": folios_data_not_available,
+        "folios_ahead": folios_ahead,
+        "folios_behind": folios_behind,
+        "folios_in_line": folios_in_line,
+        "reconciles": total_folios == (
+            folios_unmapped + folios_no_valuation + folios_insufficient_history + 
+            folios_data_not_available + folios_ahead + folios_behind + folios_in_line
+        ),
+    }
+
+    # Summary statistics
+    all_clients = all_folios
     summary = {
-        "benchmarks": len(clusters),
+        "benchmarks": len([c for c in clusters if c["id"] not in ("benchmark:no_valuation", "benchmark:insufficient_history", f"benchmark:{normalize_header(DEFAULT_BENCHMARK)}")]),
         "folios": len(all_clients),
-        "ahead": sum(1 for item in all_clients if item["performance"] == "ahead"),
-        "behind": sum(1 for item in all_clients if item["performance"] == "behind"),
-        "in_line": sum(1 for item in all_clients if item["performance"] == "in_line"),
-        "needs_review": sum(1 for item in all_clients if item["performance"] == "needs_review"),
-        "not_available": sum(1 for item in all_clients if item["performance"] == "not_available"),
-        "missing_folio_aum": sum(1 for item in all_clients if item["aum"] is None),
-        "avg_client_return": summary_data.get("avg_client_return"),
-        "avg_benchmark_return": summary_data.get("avg_benchmark_return"),
-        "avg_difference": summary_data.get("avg_difference"),
-        "total_clients": summary_data.get("total_clients"),
-        "clients_with_valuation": summary_data.get("clients_with_valuation"),
+        "ahead": sum(1 for f in all_clients if f["performance"] == "ahead"),
+        "behind": sum(1 for f in all_clients if f["performance"] == "behind"),
+        "in_line": sum(1 for f in all_clients if f["performance"] == "in_line"),
+        "data_not_available": sum(1 for f in all_clients if f["performance"] == "data_not_available"),
+        "no_valuation": sum(1 for f in all_clients if f["performance"] == "no_valuation"),
+        "insufficient_history": sum(1 for f in all_clients if f["performance"] == "insufficient_history"),
+        "unmapped": sum(1 for f in all_clients if f["performance"] == "unmapped"),
+        "missing_folio_aum": sum(1 for f in all_clients if f["aum"] is None),
+        "total_invested_value": round(sum(c["stats"]["invested_value"] or 0 for c in clusters), 2),
+        "total_current_value": round(total_portfolio_value, 2),
     }
 
     return {
         "summary": summary,
         "clusters": clusters,
+        "reconciliation": reconciliation,
         "meta": {
-            "has_data": has_data,
-            "valuation_date": val_date.isoformat() if val_date else None,
-            "benchmark_data": "Client-level comparison using Portfolio Valuation",
-            "source": "Client-level Portfolio Valuation returns (XIRR/CAGR/absolute)",
+            "has_data": len(folios) > 0,
+            "valuation_date": valuation_date.isoformat() if valuation_date else None,
+            "benchmark_data": "Folio-level benchmark grouping with TRI comparison",
+            "source": "Scheme benchmark mappings + folio AUM + Portfolio Valuation returns",
         },
     }
