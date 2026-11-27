@@ -8,11 +8,14 @@ function reviewBadge(cluster: BenchmarkGraphCluster) {
   if (cluster.review_state === "needs_mapping") {
     return <Badge tone="amber">Needs mapping</Badge>;
   }
-  if (cluster.review_state === "needs_review") {
-    return <Badge tone="amber">Needs review</Badge>;
+  if (cluster.review_state === "needs_valuation") {
+    return <Badge tone="amber">Needs valuation</Badge>;
   }
-  if (cluster.review_state === "levels_missing") {
-    return <Badge tone="amber">Levels missing</Badge>;
+  if (cluster.review_state === "insufficient_history") {
+    return <Badge tone="amber">Insufficient history</Badge>;
+  }
+  if (cluster.review_state === "data_not_available") {
+    return <Badge tone="amber">Data not available</Badge>;
   }
   if (cluster.review_state === "ready") {
     return <Badge tone="blue">Comparisons ready</Badge>;
@@ -158,16 +161,14 @@ export default function BenchmarkGraphInspector({
         </button>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div className="mt-4 grid grid-cols-3 gap-2">
         <Stat label="Folios" value={stats.folio_count} />
         <Stat label="Ahead" value={stats.ahead} tone="text-emerald-300" />
         <Stat label="Behind" value={stats.behind} tone="text-rose-300" />
-        <Stat label="Not available" value={stats.not_available} />
-        <Stat
-          label="Needs review"
-          value={stats.needs_review}
-          tone="text-amber-300"
-        />
+        <Stat label="In line" value={stats.in_line} tone="text-amber-300" />
+        <Stat label="Data N/A" value={stats.data_not_available} tone="text-parchment-300" />
+        <Stat label="No Valuation" value={stats.no_valuation} tone="text-amber-300" />
+        <Stat label="Insuff. History" value={stats.insufficient_history} tone="text-amber-300" />
         <Stat label="Missing AUM" value={stats.missing_folio_aum} />
       </div>
 
@@ -178,8 +179,8 @@ export default function BenchmarkGraphInspector({
         </p>
         <p className="mt-1 text-[11px] leading-5 text-parchment-400">
           Average difference across{" "}
-          {stats.available.toLocaleString("en-IN")} comparable folio
-          {stats.available === 1 ? "" : "s"}. Positive means the folio is ahead
+          {(stats.ahead + stats.behind + stats.in_line).toLocaleString("en-IN")} comparable folio
+          {stats.ahead + stats.behind + stats.in_line === 1 ? "" : "s"}. Positive means the folio is ahead
           of its benchmark.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
@@ -244,9 +245,15 @@ export default function BenchmarkGraphInspector({
                           ? "bg-emerald-400"
                           : folio.performance === "behind"
                             ? "bg-rose-400"
-                            : folio.performance === "needs_review"
+                            : folio.performance === "in_line"
                               ? "bg-amber-400"
-                              : "bg-parchment-400"
+                              : folio.performance === "data_not_available"
+                                ? "bg-parchment-400"
+                                : folio.performance === "no_valuation"
+                                  ? "bg-amber-400"
+                                  : folio.performance === "insufficient_history"
+                                    ? "bg-amber-400"
+                                    : "bg-rose-400"
                       }`}
                     />
                     <span className="font-mono text-[11px] text-copper-300">

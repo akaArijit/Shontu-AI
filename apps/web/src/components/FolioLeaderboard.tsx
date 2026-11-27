@@ -52,9 +52,9 @@ export default function FolioLeaderboard({ folios, limit = 5 }: Props) {
   // Filter to only folios with available comparisons
   const comparableFolios = folios.filter(
     (f) =>
-      f.benchmark_comparison_status === "available" &&
-      f.benchmark_difference !== null &&
-      f.performance !== "needs_review"
+      f.benchmark_comparison_status === "ahead" ||
+      f.benchmark_comparison_status === "behind" ||
+      f.benchmark_comparison_status === "in_line"
   );
 
   const ahead = [...comparableFolios]

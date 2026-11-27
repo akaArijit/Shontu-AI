@@ -27,16 +27,19 @@ import type {
   BenchmarkGraphCluster,
   BenchmarkGraphFolio,
   BenchmarkGraphResponse,
-  GraphPerformance,
+  BenchmarkGraphReconciliation,
+  FolioPrimaryStatus,
 } from "@/lib/types";
 
 type PerformanceFilter =
   | "all"
-  | "outperforming"
-  | "underperforming"
+  | "ahead"
+  | "behind"
   | "in_line"
-  | "not_available"
-  | "needs_review";
+  | "data_not_available"
+  | "no_valuation"
+  | "insufficient_history"
+  | "unmapped";
 
 function SummaryCard({
   label,
@@ -94,16 +97,20 @@ function performanceFilterLabel(filter: PerformanceFilter): string {
   switch (filter) {
     case "all":
       return "All";
-    case "outperforming":
-      return "Outperforming";
-    case "underperforming":
-      return "Underperforming";
+    case "ahead":
+      return "Ahead";
+    case "behind":
+      return "Behind";
     case "in_line":
       return "In line";
-    case "not_available":
-      return "Not available";
-    case "needs_review":
-      return "Needs review";
+    case "data_not_available":
+      return "Data Not Available";
+    case "no_valuation":
+      return "No Valuation";
+    case "insufficient_history":
+      return "Insufficient History";
+    case "unmapped":
+      return "Unmapped";
     default:
       return "All";
   }
@@ -355,7 +362,7 @@ export default function BenchmarkGraphClient() {
         </div>
       ) : (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+          <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-8">
             <SummaryCard
               label="Benchmarks"
               value={data?.summary.benchmarks ?? 0}
@@ -367,26 +374,24 @@ export default function BenchmarkGraphClient() {
               note={`${visibleFolioCount.toLocaleString("en-IN")} shown by filters`}
             />
             <SummaryCard
-              label="Outperforming"
-              value={
-                data?.summary.ahead ?? 0
-              }
+              label="Ahead"
+              value={data?.summary.ahead ?? 0}
               note="Green nodes"
               tone="text-emerald-300"
               onClick={() =>
-                setPerformanceFilter(performanceFilter === "outperforming" ? "all" : "outperforming")
+                setPerformanceFilter(performanceFilter === "ahead" ? "all" : "ahead")
               }
-              active={performanceFilter === "outperforming"}
+              active={performanceFilter === "ahead"}
             />
             <SummaryCard
-              label="Underperforming"
+              label="Behind"
               value={data?.summary.behind ?? 0}
               note="Red nodes"
               tone="text-rose-300"
               onClick={() =>
-                setPerformanceFilter(performanceFilter === "underperforming" ? "all" : "underperforming")
+                setPerformanceFilter(performanceFilter === "behind" ? "all" : "behind")
               }
-              active={performanceFilter === "underperforming"}
+              active={performanceFilter === "behind"}
             />
             <SummaryCard
               label="In line"
@@ -399,24 +404,44 @@ export default function BenchmarkGraphClient() {
               active={performanceFilter === "in_line"}
             />
             <SummaryCard
-              label="Needs review"
-              value={data?.summary.needs_review ?? 0}
-              note="Amber mapping or data"
-              tone="text-amber-300"
-              onClick={() =>
-                setPerformanceFilter(performanceFilter === "needs_review" ? "all" : "needs_review")
-              }
-              active={performanceFilter === "needs_review"}
-            />
-            <SummaryCard
-              label="Not available"
-              value={data?.summary.not_available ?? 0}
-              note="Grey comparison gaps"
+              label="Data Not Available"
+              value={data?.summary.data_not_available ?? 0}
+              note="Missing TRI data"
               tone="text-parchment-300"
               onClick={() =>
-                setPerformanceFilter(performanceFilter === "not_available" ? "all" : "not_available")
+                setPerformanceFilter(performanceFilter === "data_not_available" ? "all" : "data_not_available")
               }
-              active={performanceFilter === "not_available"}
+              active={performanceFilter === "data_not_available"}
+            />
+            <SummaryCard
+              label="No Valuation"
+              value={data?.summary.no_valuation ?? 0}
+              note="No client PortfolioValuation"
+              tone="text-amber-300"
+              onClick={() =>
+                setPerformanceFilter(performanceFilter === "no_valuation" ? "all" : "no_valuation")
+              }
+              active={performanceFilter === "no_valuation"}
+            />
+            <SummaryCard
+              label="Insufficient History"
+              value={data?.summary.insufficient_history ?? 0}
+              note="No transaction history"
+              tone="text-amber-300"
+              onClick={() =>
+                setPerformanceFilter(performanceFilter === "insufficient_history" ? "all" : "insufficient_history")
+              }
+              active={performanceFilter === "insufficient_history"}
+            />
+            <SummaryCard
+              label="Unmapped"
+              value={data?.summary.unmapped ?? 0}
+              note="No benchmark mapping"
+              tone="text-rose-300"
+              onClick={() =>
+                setPerformanceFilter(performanceFilter === "unmapped" ? "all" : "unmapped")
+              }
+              active={performanceFilter === "unmapped"}
             />
           </div>
 
@@ -427,11 +452,11 @@ export default function BenchmarkGraphClient() {
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                Green = Outperforming benchmark
+                Green = Ahead of benchmark
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-                Red = Underperforming benchmark
+                Red = Behind benchmark
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#c8b59e]" />
@@ -439,13 +464,15 @@ export default function BenchmarkGraphClient() {
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#8a8178]" />
-                Grey = Not available: no dated transactions, missing current
-                value, or a return that cannot be calculated
+                Grey = Data Not Available: missing TRI data
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-                Amber = Needs review: mapping missing/unapproved or local
-                benchmark dates missing
+                Amber = No Valuation / Insufficient History
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
+                Rose = Unmapped: no benchmark mapping
               </span>
             </div>
             <p className="mt-2 leading-5">
@@ -665,11 +692,12 @@ export default function BenchmarkGraphClient() {
                   className="bg-[#433229] ring-2 ring-copper-400/50"
                   label="Benchmark nucleus"
                 />
-                <LegendDot className="bg-emerald-400" label="Outperforming" />
-                <LegendDot className="bg-rose-400" label="Underperforming" />
+                <LegendDot className="bg-emerald-400" label="Ahead" />
+                <LegendDot className="bg-rose-400" label="Behind" />
                 <LegendDot className="bg-[#c8b59e]" label="In line" />
-                <LegendDot className="bg-parchment-400" label="Not available" />
-                <LegendDot className="bg-amber-400" label="Needs review" />
+                <LegendDot className="bg-parchment-400" label="Data Not Available" />
+                <LegendDot className="bg-amber-400" label="No Valuation / Insufficient History" />
+                <LegendDot className="bg-rose-400" label="Unmapped" />
                 <span className="ml-auto text-[10px] text-parchment-500">
                   {layout.folios.length > 0
                     ? "Client names at standard zoom · scheme names when closer · hover for full detail."
@@ -694,6 +722,83 @@ export default function BenchmarkGraphClient() {
             onClose={() => setSelectedFolioId(null)}
           />
           </div>
+
+          {data?.reconciliation && (
+            <section className="panel mt-6" aria-labelledby="reconciliation-heading">
+              <h2 id="reconciliation-heading" className="text-sm font-semibold text-parchment-100 mb-3">
+                Folio Coverage Reconciliation
+              </h2>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+                <div className="glass-panel p-3">
+                  <p className="eyebrow">Total Folios</p>
+                  <p className="mt-1 text-2xl font-semibold text-parchment-50">
+                    {data.reconciliation.total_folios.toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="glass-panel p-3">
+                  <p className="eyebrow">In Benchmark Clusters</p>
+                  <p className="mt-1 text-2xl font-semibold text-emerald-300">
+                    {data.reconciliation.folios_in_benchmark_clusters.toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="glass-panel p-3">
+                  <p className="eyebrow">Unmapped</p>
+                  <p className="mt-1 text-2xl font-semibold text-rose-300">
+                    {data.reconciliation.folios_unmapped.toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="glass-panel p-3">
+                  <p className="eyebrow">No Valuation</p>
+                  <p className="mt-1 text-2xl font-semibold text-amber-300">
+                    {data.reconciliation.folios_no_valuation.toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="glass-panel p-3">
+                  <p className="eyebrow">Insufficient History</p>
+                  <p className="mt-1 text-2xl font-semibold text-amber-300">
+                    {data.reconciliation.folios_insufficient_history.toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="glass-panel p-3">
+                  <p className="eyebrow">Data Not Available</p>
+                  <p className="mt-1 text-2xl font-semibold text-parchment-300">
+                    {data.reconciliation.folios_data_not_available.toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="glass-panel p-3">
+                  <p className="eyebrow">Ahead</p>
+                  <p className="mt-1 text-2xl font-semibold text-emerald-300">
+                    {data.reconciliation.folios_ahead.toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="glass-panel p-3">
+                  <p className="eyebrow">Behind</p>
+                  <p className="mt-1 text-2xl font-semibold text-rose-300">
+                    {data.reconciliation.folios_behind.toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="glass-panel p-3">
+                  <p className="eyebrow">In Line</p>
+                  <p className="mt-1 text-2xl font-semibold text-amber-300">
+                    {data.reconciliation.folios_in_line.toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="glass-panel p-3">
+                  <p className="eyebrow">Reconciliation</p>
+                  <p className={`mt-1 text-2xl font-semibold ${
+                    data.reconciliation.reconciles ? "text-emerald-300" : "text-rose-300"
+                  }`}>
+                    {data.reconciliation.reconciles ? "✓ Balanced" : "✗ Mismatch"}
+                  </p>
+                </div>
+              </div>
+              <p className="mt-3 text-xs text-parchment-400">
+                Total folios = In Benchmark Clusters + Unmapped + No Valuation + Insufficient History. 
+                Data Not Available folios remain in their benchmark clusters.
+                {data.reconciliation.reconciles ? "" : " ⚠️ Counts do not reconcile - investigate."}
+              </p>
+            </section>
+          )}
 
           <footer className="mt-6 flex flex-col gap-2 border-t border-warm-100/15 pt-4 text-xs text-parchment-400 sm:flex-row sm:items-center sm:justify-between">
             <p>

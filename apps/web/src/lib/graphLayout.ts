@@ -1,9 +1,9 @@
-import type { GraphPerformance } from "@/lib/types";
+import type { FolioPrimaryStatus } from "@/lib/types";
 
 export interface GraphLayoutClusterInput {
   id: string;
   name: string;
-  folios: Array<{ id: string; performance: GraphPerformance }>;
+  folios: Array<{ id: string; performance: FolioPrimaryStatus }>;
 }
 
 export interface PositionedCluster {
@@ -26,7 +26,7 @@ export interface PositionedFolio {
   x: number;
   y: number;
   index: number;
-  performance: GraphPerformance;
+  performance: FolioPrimaryStatus;
 }
 
 export interface GraphBounds {

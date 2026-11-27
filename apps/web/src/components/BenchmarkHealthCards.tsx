@@ -106,13 +106,23 @@ export default function BenchmarkHealthCards({
                   tone="text-rose-300"
                 />
                 <StatPill
-                  label="NA"
-                  value={stats.not_available.toLocaleString("en-IN")}
+                  label="In line"
+                  value={stats.in_line.toLocaleString("en-IN")}
+                  tone="text-amber-300"
+                />
+                <StatPill
+                  label="Data N/A"
+                  value={stats.data_not_available.toLocaleString("en-IN")}
                   tone="text-parchment-400"
                 />
                 <StatPill
-                  label="Review"
-                  value={stats.needs_review.toLocaleString("en-IN")}
+                  label="No Valuation"
+                  value={stats.no_valuation.toLocaleString("en-IN")}
+                  tone="text-amber-300"
+                />
+                <StatPill
+                  label="Insuff. History"
+                  value={stats.insufficient_history.toLocaleString("en-IN")}
                   tone="text-amber-300"
                 />
                 <StatPill

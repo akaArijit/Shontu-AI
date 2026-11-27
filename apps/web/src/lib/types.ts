@@ -618,12 +618,14 @@ export interface BenchmarkLevelImportResponse {
   summaries: BenchmarkLevelSummary[];
 }
 
-export type GraphPerformance =
+export type FolioPrimaryStatus =
+  | "unmapped"
+  | "no_valuation"
+  | "insufficient_history"
+  | "data_not_available"
   | "ahead"
   | "behind"
-  | "in_line"
-  | "not_available"
-  | "needs_review";
+  | "in_line";
 
 export interface BenchmarkGraphFolio {
   id: string;
@@ -647,22 +649,26 @@ export interface BenchmarkGraphFolio {
   benchmark_xirr: number | null;
   folio_comparison_return: number | null;
   benchmark_difference: number | null;
-  benchmark_comparison_status: string;
+  benchmark_comparison_status: FolioPrimaryStatus;
   benchmark_comparison_method: "point_to_point" | "cash_flow_xirr" | null;
   benchmark_comparison_note: string | null;
   benchmark_missing_dates: string[];
   benchmark_missing_date_count: number;
-  performance: GraphPerformance;
+  performance: FolioPrimaryStatus;
 }
 
 export interface BenchmarkGraphClusterStats {
   folio_count: number;
+  client_count: number;
+  invested_value: number | null;
+  current_value: number | null;
+  portfolio_weight: number | null;
   ahead: number;
   behind: number;
   in_line: number;
-  available: number;
-  not_available: number;
-  needs_review: number;
+  data_not_available: number;
+  no_valuation: number;
+  insufficient_history: number;
   missing_folio_aum: number;
   average_difference: number | null;
   average_folio_return: number | null;
@@ -681,8 +687,9 @@ export interface BenchmarkGraphCluster {
   level_count: number;
   review_state:
     | "needs_mapping"
-    | "needs_review"
-    | "levels_missing"
+    | "needs_valuation"
+    | "insufficient_history"
+    | "data_not_available"
     | "partial"
     | "ready"
     | "no_comparison"
@@ -692,6 +699,19 @@ export interface BenchmarkGraphCluster {
   stats: BenchmarkGraphClusterStats;
 }
 
+export interface BenchmarkGraphReconciliation {
+  total_folios: number;
+  folios_in_benchmark_clusters: number;
+  folios_unmapped: number;
+  folios_no_valuation: number;
+  folios_insufficient_history: number;
+  folios_data_not_available: number;
+  folios_ahead: number;
+  folios_behind: number;
+  folios_in_line: number;
+  reconciles: boolean;
+}
+
 export interface BenchmarkGraphResponse {
   summary: {
     benchmarks: number;
@@ -699,11 +719,16 @@ export interface BenchmarkGraphResponse {
     ahead: number;
     behind: number;
     in_line: number;
-    needs_review: number;
-    not_available: number;
+    data_not_available: number;
+    no_valuation: number;
+    insufficient_history: number;
+    unmapped: number;
     missing_folio_aum: number;
+    total_invested_value: number | null;
+    total_current_value: number | null;
   };
   clusters: BenchmarkGraphCluster[];
+  reconciliation: BenchmarkGraphReconciliation;
   meta: {
     has_data: boolean;
     valuation_date: string | null;

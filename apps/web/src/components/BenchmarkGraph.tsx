@@ -14,7 +14,7 @@ import {
 import type {
   BenchmarkGraphCluster,
   BenchmarkGraphFolio,
-  GraphPerformance,
+  FolioPrimaryStatus,
 } from "@/lib/types";
 import type {
   GraphBounds,
@@ -26,24 +26,28 @@ import { formatCurrency, formatPercent, performanceLabel } from "@/lib/format";
 import { graphCanvasClass } from "@/lib/fullscreen";
 
 const COLORS: Record<
-  GraphPerformance,
+  FolioPrimaryStatus,
   { fill: string; stroke: string }
 > = {
   ahead: { fill: "#236c4f", stroke: "#d5ecdf" },
   behind: { fill: "#a8424e", stroke: "#f2d6d9" },
   in_line: { fill: "#6f665c", stroke: "#f5ede3" },
-  not_available: { fill: "#8a8178", stroke: "#f3ece5" },
-  needs_review: { fill: "#b67a24", stroke: "#f6e5c4" },
+  data_not_available: { fill: "#8a8178", stroke: "#f3ece5" },
+  no_valuation: { fill: "#b67a24", stroke: "#f6e5c4" },
+  insufficient_history: { fill: "#b67a24", stroke: "#f6e5c4" },
+  unmapped: { fill: "#8a5a3d", stroke: "#f5e5d4" },
 };
 
 const GRAPH_LINK_COLOR = "#8a7463";
 
-const STATUS_PILL: Record<GraphPerformance, string> = {
+const STATUS_PILL: Record<FolioPrimaryStatus, string> = {
   ahead: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/25",
   behind: "bg-rose-400/10 text-rose-300 ring-rose-400/25",
   in_line: "bg-parchment-50/[0.06] text-parchment-300 ring-warm-100/15",
-  not_available: "bg-parchment-400/10 text-parchment-300 ring-parchment-400/20",
-  needs_review: "bg-amber-400/10 text-amber-300 ring-amber-400/25",
+  data_not_available: "bg-parchment-400/10 text-parchment-300 ring-parchment-400/20",
+  no_valuation: "bg-amber-400/10 text-amber-300 ring-amber-400/25",
+  insufficient_history: "bg-amber-400/10 text-amber-300 ring-amber-400/25",
+  unmapped: "bg-rose-400/10 text-rose-300 ring-rose-400/25",
 };
 
 type LabelTier = "focus" | "primary" | "full";
@@ -261,18 +265,25 @@ function truncateLabel(value: string, maxChars: number): string {
   return `${clean.slice(0, maxChars - 1).trimEnd()}…`;
 }
 
-function shortStatus(performance: GraphPerformance): string {
+function shortStatus(performance: FolioPrimaryStatus): string {
   if (performance === "ahead") return "Ahead";
   if (performance === "behind") return "Behind";
   if (performance === "in_line") return "In line";
-  if (performance === "needs_review") return "Needs review";
-  return "Not available";
+  if (performance === "unmapped") return "Unmapped";
+  if (performance === "no_valuation") return "No Valuation";
+  if (performance === "insufficient_history") return "Insufficient History";
+  if (performance === "data_not_available") return "Data Not Available";
+  return "Unknown";
 }
 
-function statusTextClass(performance: GraphPerformance): string {
+function statusTextClass(performance: FolioPrimaryStatus): string {
   if (performance === "ahead") return "text-emerald-300";
   if (performance === "behind") return "text-rose-300";
-  if (performance === "needs_review") return "text-amber-300";
+  if (performance === "in_line") return "text-amber-300";
+  if (performance === "unmapped") return "text-rose-300";
+  if (performance === "no_valuation") return "text-amber-300";
+  if (performance === "insufficient_history") return "text-amber-300";
+  if (performance === "data_not_available") return "text-parchment-300";
   return "text-parchment-300";
 }
 
@@ -331,8 +342,9 @@ function reviewLabel(cluster: BenchmarkGraphCluster): string {
     return `Avg diff ${formatPercent(cluster.stats.average_difference)}`;
   }
   if (cluster.review_state === "needs_mapping") return "Needs mapping";
-  if (cluster.review_state === "needs_review") return "Needs review";
-  if (cluster.review_state === "levels_missing") return "Levels missing";
+  if (cluster.review_state === "needs_valuation") return "Needs valuation";
+  if (cluster.review_state === "insufficient_history") return "Insufficient history";
+  if (cluster.review_state === "data_not_available") return "Data not available";
   if (cluster.review_state === "no_comparison") return "No comparison";
   return "Comparison pending";
 }
@@ -345,8 +357,9 @@ function reviewLabelColor(cluster: BenchmarkGraphCluster): string {
   }
   if (
     cluster.review_state === "needs_mapping" ||
-    cluster.review_state === "needs_review" ||
-    cluster.review_state === "levels_missing"
+    cluster.review_state === "needs_valuation" ||
+    cluster.review_state === "insufficient_history" ||
+    cluster.review_state === "data_not_available"
   ) {
     return "#93600f";
   }
@@ -371,14 +384,17 @@ function clusterSummaryParts(cluster: BenchmarkGraphCluster): Array<{
   if (stats.in_line > 0) {
     parts.push({ text: `${stats.in_line} in line`, color: "#5f574e" });
   }
-  if (stats.not_available > 0) {
+  if (stats.data_not_available > 0) {
     parts.push({
-      text: `${stats.not_available} not available`,
+      text: `${stats.data_not_available} data not available`,
       color: "#6f675f",
     });
   }
-  if (stats.needs_review > 0) {
-    parts.push({ text: `${stats.needs_review} review`, color: "#93600f" });
+  if (stats.no_valuation > 0) {
+    parts.push({ text: `${stats.no_valuation} no valuation`, color: "#93600f" });
+  }
+  if (stats.insufficient_history > 0) {
+    parts.push({ text: `${stats.insufficient_history} insufficient history`, color: "#93600f" });
   }
   // Add cluster-level TRI return info
   if (stats.avg_holding_days !== undefined && stats.avg_holding_days !== null) {
@@ -470,7 +486,7 @@ function TooltipRow({
   );
 }
 
-function StatusPill({ performance }: { performance: GraphPerformance }) {
+function StatusPill({ performance }: { performance: FolioPrimaryStatus }) {
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${STATUS_PILL[performance]}`}
@@ -590,13 +606,23 @@ function ClusterTooltipContent({ cluster }: { cluster: BenchmarkGraphCluster }) 
           valueClass="text-rose-300"
         />
         <TooltipRow
-          label="Not available"
-          value={String(stats.not_available)}
+          label="In line"
+          value={String(stats.in_line)}
+          valueClass="text-amber-300"
+        />
+        <TooltipRow
+          label="Data Not Available"
+          value={String(stats.data_not_available)}
           valueClass="text-parchment-300"
         />
         <TooltipRow
-          label="Needs review"
-          value={String(stats.needs_review)}
+          label="No Valuation"
+          value={String(stats.no_valuation)}
+          valueClass="text-amber-300"
+        />
+        <TooltipRow
+          label="Insufficient History"
+          value={String(stats.insufficient_history)}
           valueClass="text-amber-300"
         />
       </div>
@@ -619,8 +645,8 @@ function ClusterTooltipContent({ cluster }: { cluster: BenchmarkGraphCluster }) 
           {formatPercent(stats.average_difference)}
         </p>
         <p className="mt-0.5 text-[10px] text-parchment-400">
-          Across {stats.available} comparable folio
-          {stats.available === 1 ? "" : "s"} · positive means ahead
+          Across {stats.ahead + stats.behind + stats.in_line} comparable folio
+          {stats.ahead + stats.behind + stats.in_line === 1 ? "" : "s"} · positive means ahead
         </p>
       </div>
     </div>
@@ -1475,8 +1501,10 @@ const BenchmarkGraph = forwardRef<BenchmarkGraphHandle, Props>(
                   aria-label={`${cluster.name}, ${data.stats.folio_count} folio${
                     data.stats.folio_count === 1 ? "" : "s"
                   }, ${data.stats.ahead} ahead, ${data.stats.behind} behind, ${
-                    data.stats.not_available
-                  } not available`}
+                    data.stats.in_line
+                  } in line, ${data.stats.data_not_available} data not available, ${
+                    data.stats.no_valuation
+                  } no valuation, ${data.stats.insufficient_history} insufficient history`}
                   key={cluster.id}
                   onClick={(event) => {
                     event.stopPropagation();

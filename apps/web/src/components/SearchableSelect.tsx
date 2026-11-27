@@ -73,8 +73,11 @@ export function SearchableSelect({
           value={value || filter}
           onChange={(e) => {
             const v = e.target.value;
+            console.log('[SearchableSelect] onChange fired, value:', v);
             setFilter(v);
             setHighlighted(-1);
+            console.log('[SearchableSelect] calling onChange prop with:', v);
+            onChange(v);
             const match = exactMatch(v);
             if (match) onChange(match);
           }}
