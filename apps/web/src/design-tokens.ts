@@ -1,7 +1,7 @@
 /**
  * MFD Dashboard Design Tokens
  * Single source of truth for all design decisions.
- * Adapted from Hallmark-style principles for a premium financial dashboard.
+ * Deep navy/teal primary, light background, one accent, soft shadows, rounded corners.
  */
 
 // ============================================================================
@@ -9,16 +9,18 @@
 // ============================================================================
 
 /**
- * Semantic colour aliases mapped to the existing Tailwind palette.
- * These are the only colours that should be used in components.
+ * Semantic colour aliases mapped to the Tailwind palette.
+ * Deep navy/teal primary, light background, one accent (amber), soft shadows.
  */
 export const colors = {
   // Brand colours
   brand: {
-    primary: "copper-500",      // #b96a3a - Primary actions, links
-    primaryHover: "copper-400", // #cf8452
-    primaryLight: "copper-50",  // #faf3ec
-    secondary: "sage-500",      // #6b7f70
+    primary: "navy-700",      // #1e3a5f - Deep navy primary
+    primaryHover: "navy-600", // #254f7c
+    primaryLight: "navy-50",  // #f0f4f8
+    accent: "amber-500",      // #f59e0b - Single accent color
+    accentHover: "amber-400", // #fbbf24
+    accentLight: "amber-50",  // #fffbeb
   },
 
   // Semantic status colours (financial dashboard appropriate)
@@ -27,40 +29,41 @@ export const colors = {
     warning: "amber",     // Needs review, partial data
     danger: "rose",       // Behind, errors
     neutral: "slate",     // In line, unavailable
-    info: "copper",       // Mappings, benchmarks
+    info: "navy",         // Mappings, benchmarks
   },
 
-  // Surface colours (dark mode - already the default)
+  // Surface colours (light mode - clean and professional)
   surface: {
-    base: "ink-950",           // #12100e - Page background
-    elevated: "ink-900",       // #171411 - Cards, panels
-    overlay: "ink-850",        // #1a1714 - Modals, dropdowns
-    panel: "ink-800",          // #1e1b17 - Panel backgrounds
-    panelMuted: "parchment-50", // #fbf7f1 - Muted panels
+    base: "slate-50",           // #f8fafc - Page background
+    elevated: "white",          // #ffffff - Cards, panels
+    overlay: "slate-100",       // #f1f5f9 - Modals, dropdowns
+    panel: "slate-50",          // #f8fafc - Panel backgrounds
+    panelMuted: "slate-100",    // #f1f5f9 - Muted panels
   },
 
   // Border colours
   border: {
-    subtle: "warm-100/10",     // Subtle borders
-    default: "warm-100/15",    // Default borders
-    strong: "warm-100/20",     // Strong borders
-    focus: "copper-400/55",    // Focus rings
+    subtle: "slate-200/50",     // Subtle borders
+    default: "slate-200",       // Default borders
+    strong: "slate-300",        // Strong borders
+    focus: "navy-500/50",       // Focus rings
   },
 
   // Text colours
   text: {
-    primary: "parchment-100",   // #f1ebe2 - Primary text
-    secondary: "parchment-200", // #ded4c6 - Secondary text
-    muted: "parchment-400",     // #9c8f80 - Muted text
-    subtle: "parchment-500",    // #7b7065 - Subtle text
-    inverse: "ink-950",         // #12100e - On light backgrounds
-    link: "copper-300",         // #dfa273 - Links
+    primary: "slate-900",       // #0f172a - Primary text
+    secondary: "slate-600",     // #475569 - Secondary text
+    muted: "slate-400",         // #94a3b8 - Muted text
+    subtle: "slate-500",        // #64748b - Subtle text
+    inverse: "white",           // #ffffff - On dark backgrounds
+    link: "navy-600",           // #254f7c - Links
+    accent: "amber-700",        // #b45309 - Accent text
   },
 
   // State overlays
   overlay: {
-    scrim: "rgba(18, 16, 14, 0.85)",      // Modal backdrop
-    scrimLight: "rgba(18, 16, 14, 0.55)", // Lighter scrim
+    scrim: "rgba(15, 23, 42, 0.6)",       // Modal backdrop
+    scrimLight: "rgba(15, 23, 42, 0.3)",  // Lighter scrim
   },
 } as const;
 
@@ -71,6 +74,7 @@ export const colors = {
 export const typography = {
   fontFamily: {
     sans: [
+      '"Inter"',
       '"Segoe UI Variable"',
       '"Segoe UI"',
       "Inter",
@@ -90,10 +94,10 @@ export const typography = {
 
   fontSize: {
     // Display
-    "display-xl": ["4.5rem", { lineHeight: "1.1", letterSpacing: "-0.02em" }], // 72px
-    "display-lg": ["3.75rem", { lineHeight: "1.1", letterSpacing: "-0.02em" }], // 60px
-    "display-md": ["3rem", { lineHeight: "1.15", letterSpacing: "-0.01em" }],   // 48px
-    "display-sm": ["2.25rem", { lineHeight: "1.2", letterSpacing: "0" }],       // 36px
+    "display-xl": ["3.75rem", { lineHeight: "1.1", letterSpacing: "-0.02em" }], // 60px
+    "display-lg": ["3rem", { lineHeight: "1.1", letterSpacing: "-0.02em" }],   // 48px
+    "display-md": ["2.25rem", { lineHeight: "1.15", letterSpacing: "-0.01em" }], // 36px
+    "display-sm": ["1.875rem", { lineHeight: "1.2", letterSpacing: "0" }],      // 30px
 
     // Headings
     h1: ["2.25rem", { lineHeight: "1.25", letterSpacing: "-0.01em" }], // 36px
@@ -106,15 +110,16 @@ export const typography = {
     // Body
     "body-xl": ["1.125rem", { lineHeight: "1.6", letterSpacing: "0" }], // 18px
     "body-lg": ["1rem", { lineHeight: "1.6", letterSpacing: "0" }],     // 16px
-    body: ["0.875rem", { lineHeight: "1.6", letterSpacing: "0" }],      // 14px
-    "body-sm": ["0.8125rem", { lineHeight: "1.5", letterSpacing: "0" }], // 13px
-    caption: ["0.75rem", { lineHeight: "1.5", letterSpacing: "0.01em" }], // 12px
+    body: ["0.9375rem", { lineHeight: "1.6", letterSpacing: "0" }],     // 15px
+    "body-sm": ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }], // 14px
+    caption: ["0.8125rem", { lineHeight: "1.5", letterSpacing: "0.01em" }], // 13px
 
     // UI Elements
-    eyebrow: ["0.6875rem", { lineHeight: "1.5", letterSpacing: "0.16em" }], // 11px
+    eyebrow: ["0.75rem", { lineHeight: "1.5", letterSpacing: "0.1em" }], // 12px
     button: ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }], // 14px
     input: ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }],  // 14px
-    label: ["0.75rem", { lineHeight: "1.5", letterSpacing: "0" }],   // 12px
+    label: ["0.8125rem", { lineHeight: "1.5", letterSpacing: "0" }],   // 13px
+    tableCell: ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }], // 14px minimum
   },
 
   fontWeight: {
@@ -212,28 +217,28 @@ export const radius = {
 
 export const shadows = {
   none: "none",
-  xs: "0 1px 2px rgba(0, 0, 0, 0.05)",
-  sm: "0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1)",
-  default: "0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06)",
-  md: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
-  lg: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-  xl: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
-  "2xl": "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
-  inner: "inset 0 2px 4px rgba(0, 0, 0, 0.06)",
+  xs: "0 1px 2px rgba(15, 23, 42, 0.05)",
+  sm: "0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.1)",
+  default: "0 1px 3px rgba(15, 23, 42, 0.1), 0 1px 2px rgba(15, 23, 42, 0.06)",
+  md: "0 4px 6px -1px rgba(15, 23, 42, 0.1), 0 2px 4px -1px rgba(15, 23, 42, 0.06)",
+  lg: "0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)",
+  xl: "0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 10px 10px -5px rgba(15, 23, 42, 0.04)",
+  "2xl": "0 25px 50px -12px rgba(15, 23, 42, 0.25)",
+  inner: "inset 0 2px 4px rgba(15, 23, 42, 0.06)",
 
-  // Custom shadows from existing design system
-  card: "inset 0 1px 0 rgba(255, 244, 231, 0.045), 0 16px 38px rgba(8, 6, 5, 0.28)",
-  canvas: "inset 0 1px 0 rgba(255, 250, 244, 0.5), 0 18px 40px rgba(8, 6, 5, 0.26)",
+  // Soft card shadows for new design
+  card: "0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.08)",
+  canvas: "0 4px 24px -4px rgba(15, 23, 42, 0.12), 0 2px 8px -2px rgba(15, 23, 42, 0.08)",
 } as const;
 
 // Semantic shadow aliases
 export const shadow = {
   none: "none",
-  card: "inset 0 1px 0 rgba(255, 244, 231, 0.045), 0 16px 38px rgba(8, 6, 5, 0.28)",
-  elevated: "0 10px 25px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-  modal: "0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
-  tooltip: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-  dropdown: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+  card: "0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.08)",
+  elevated: "0 10px 25px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)",
+  modal: "0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 10px 10px -5px rgba(15, 23, 42, 0.04)",
+  tooltip: "0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)",
+  dropdown: "0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)",
 } as const;
 
 // ============================================================================
@@ -296,41 +301,41 @@ export const zIndex = {
 export const componentStates = {
   // Button states
   button: {
-    default: "bg-copper-500 text-ink-950 hover:bg-copper-400",
-    secondary: "border-warm-100/15 bg-parchment-50/[0.045] hover:border-copper-400/40 hover:bg-parchment-50/[0.075]",
-    ghost: "bg-transparent hover:bg-parchment-50/[0.045]",
-    danger: "bg-rose-500 text-parchment-50 hover:bg-rose-600",
-    ghostDanger: "text-rose-400 hover:bg-rose-400/10",
+    default: "bg-navy-700 text-white hover:bg-navy-600",
+    secondary: "border-slate-200 bg-white hover:border-navy-300 hover:bg-slate-50",
+    ghost: "bg-transparent hover:bg-slate-100",
+    danger: "bg-rose-500 text-white hover:bg-rose-600",
+    ghostDanger: "text-rose-600 hover:bg-rose-50",
     disabled: "opacity-40 cursor-not-allowed",
   },
 
   // Input states
   input: {
-    default: "border-warm-100/15 bg-ink-900",
-    hover: "hover:border-warm-100/25",
-    focus: "focus:border-copper-400/55 focus:ring-2 focus:ring-copper-400/15",
-    error: "border-rose-400/50 focus:border-rose-400 focus:ring-rose-400/15",
+    default: "border-slate-200 bg-white",
+    hover: "hover:border-slate-300",
+    focus: "focus:border-navy-500 focus:ring-2 focus:ring-navy-500/20",
+    error: "border-rose-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20",
     disabled: "opacity-40 cursor-not-allowed",
   },
 
   // Card states
   card: {
-    default: "border-warm-100/10 bg-ink-800/95",
-    hover: "hover:border-copper-400/20 hover:bg-ink-800/98",
-    selected: "border-copper-400/30 bg-copper-400/[0.02]",
+    default: "border-slate-200 bg-white",
+    hover: "hover:border-navy-300 hover:bg-slate-50",
+    selected: "border-navy-400/30 bg-navy-50",
   },
 
   // Badge tones (status colours)
   badge: {
-    success: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/25",
-    warning: "bg-amber-400/10 text-amber-300 ring-amber-400/25",
-    danger: "bg-rose-400/10 text-rose-300 ring-rose-400/25",
-    neutral: "bg-parchment-50/[0.06] text-parchment-300 ring-warm-100/15",
-    info: "bg-copper-400/10 text-copper-300 ring-copper-400/25",
+    success: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    warning: "bg-amber-50 text-amber-700 ring-amber-200",
+    danger: "bg-rose-50 text-rose-700 ring-rose-200",
+    neutral: "bg-slate-100 text-slate-600 ring-slate-200",
+    info: "bg-navy-50 text-navy-700 ring-navy-200",
   },
 
   // Focus ring
-  focusRing: "focus:outline-none focus-visible:ring-2 focus-visible:ring-copper-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950",
+  focusRing: "focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
 } as const;
 
 // ============================================================================
