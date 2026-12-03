@@ -60,7 +60,7 @@ export function DropdownMenu({
           <div
             ref={contentRef}
             className={clsx(
-              "rounded-xl border border-beige-300 bg-beige-50 shadow-card",
+              "rounded-xl border border-beige-300 bg-warmwhite-100 shadow-card",
               "min-w-[180px] max-w-[280px] py-1.5",
               "shadow-lg",
               "animate-slide-up",
@@ -101,7 +101,7 @@ export function DropdownMenuItem({
       onClick={() => !disabled && onClick?.()}
       className={clsx(
         "w-full flex items-center gap-2 px-3 py-2 text-sm font-medium transition-colors",
-        "text-darkgrey-900 hover:bg-purple-pastel-100 hover:text-darkgrey-900",
+        "text-darkgrey-900 hover:bg-purple-pastel-50 hover:text-darkgrey-900",
         "disabled:opacity-40 disabled:cursor-not-allowed",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50",
         destructive && "text-rose-600 hover:bg-rose-50",
@@ -117,7 +117,7 @@ export function DropdownMenuItem({
 }
 
 export function DropdownMenuSeparator() {
-  return <hr className="border-beige-300 my-1" role="separator" />;
+  return <hr className="border-beige-300/50 my-1" role="separator" />;
 }
 
 export function DropdownMenuLabel({ children }: { children: React.ReactNode }) {

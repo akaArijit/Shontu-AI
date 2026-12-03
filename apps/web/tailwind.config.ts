@@ -5,9 +5,9 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Beige palette - page background base
+        // Beige palette - major content containers
         beige: {
-          50: "#FAF7F4",   // Near-white warm tint for inputs
+          50: "#FAF7F4",   // Near-white warm tint
           100: "#DDD0C8",  // Page background - #DDD0C8
           200: "#C4B3A8",  // Borders, divider lines - #C4B3A8
           300: "#ABA096",
@@ -18,7 +18,7 @@ const config: Config = {
           800: "#332D26",
           900: "#1D1813",
         },
-        // Dark grey palette - primary text, headers, buttons
+        // Dark grey palette - primary text, headers, nav, primary buttons
         darkgrey: {
           50: "#F0F0F0",
           100: "#E0E0E0",
@@ -29,9 +29,9 @@ const config: Config = {
           600: "#5A5552",  // Secondary text - #5A5552
           700: "#4A4542",
           800: "#3A3633",
-          900: "#323232",  // Primary text, header bg - #323232
+          900: "#323232",  // Primary text, header bg, nav bg - #323232
         },
-        // Pastel purple - accents, active nav, button hover
+        // Pastel purple - app background, accents, active nav
         "purple-pastel": {
           50: "#F5F0F5",
           100: "#E8DEE8",
@@ -44,7 +44,7 @@ const config: Config = {
           800: "#785E78",
           900: "#614A61",
         },
-        // Light steel blue - links, highlights, focus rings
+        // Light steel blue - links, highlights, focus rings, secondary buttons
         steelblue: {
           50: "#F0F1F7",
           100: "#E0E2EE",
@@ -57,13 +57,17 @@ const config: Config = {
           800: "#434770",
           900: "#353958",
         },
-        // Warm white for inputs
+        // Warm off-white for cards
         warmwhite: {
           50: "#FAF7F4",
-          100: "#F5F0EB",
+          100: "#F8F5F2",  // Warm off-white - #F8F5F2 (cards)
           200: "#EBE2D7",
         },
-        // Status colours (tuned for beige background)
+        // White for inputs
+        white: {
+          DEFAULT: "#FFFFFF",
+        },
+        // Status colours (tuned for beige/warmwhite backgrounds)
         emerald: {
           50: "#ECFDF5",
           100: "#D1FAE5",
@@ -102,12 +106,11 @@ const config: Config = {
         },
       },
       boxShadow: {
-        card: "0 1px 3px rgba(50, 50, 50, 0.08), 0 4px 12px -2px rgba(50, 50, 50, 0.08)",
-        canvas: "0 4px 24px -4px rgba(50, 50, 50, 0.12), 0 2px 8px -2px rgba(50, 50, 50, 0.08)",
-        elevated: "0 10px 25px -3px rgba(50, 50, 50, 0.1), 0 4px 6px -2px rgba(50, 50, 50, 0.05)",
-        modal: "0 25px 50px -12px rgba(50, 50, 50, 0.25), 0 10px 10px -5px rgba(50, 50, 50, 0.04)",
-        tooltip: "0 10px 15px -3px rgba(50, 50, 50, 0.1), 0 4px 6px -2px rgba(50, 50, 50, 0.05)",
-        dropdown: "0 10px 15px -3px rgba(50, 50, 50, 0.1), 0 4px 6px -2px rgba(50, 50, 50, 0.05)",
+        card: "0 1px 3px rgba(50, 50, 50, 0.06), 0 4px 12px -2px rgba(50, 50, 50, 0.05)",
+        elevated: "0 10px 25px -3px rgba(50, 50, 50, 0.08), 0 4px 6px -2px rgba(50, 50, 50, 0.04)",
+        modal: "0 25px 50px -12px rgba(50, 50, 50, 0.2), 0 10px 10px -5px rgba(50, 50, 50, 0.03)",
+        tooltip: "0 10px 15px -3px rgba(50, 50, 50, 0.08), 0 4px 6px -2px rgba(50, 50, 50, 0.04)",
+        dropdown: "0 10px 15px -3px rgba(50, 50, 50, 0.08), 0 4px 6px -2px rgba(50, 50, 50, 0.04)",
       },
       fontFamily: {
         sans: [

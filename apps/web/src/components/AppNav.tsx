@@ -8,8 +8,8 @@ export default function AppNav({
   active: "upload" | "review" | "graph" | "benchmarks";
 }) {
   const base = "rounded-lg px-4 py-2 text-sm font-semibold transition-colors duration-150";
-  const activeClass = "bg-purple-pastel-400 text-darkgrey-900";
-  const idleClass = "text-beige-100 hover:bg-purple-pastel-400/20 hover:text-beige-100";
+  const activeClass = "bg-purple-pastel-400/30 text-white";
+  const idleClass = "text-white hover:bg-purple-pastel-400/20";
   
   return (
     <header className="header-nav">

@@ -4,7 +4,7 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { clsx } from "clsx";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost" | "danger" | "ghostDanger";
+  variant?: "primary" | "secondary" | "tertiary" | "ghost" | "danger" | "ghostDanger";
   size?: "xs" | "sm" | "md" | "lg" | "xl";
   loading?: boolean;
   icon?: ReactNode;
@@ -13,10 +13,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles = {
-  primary: "bg-darkgrey-900 text-beige-100 hover:bg-purple-pastel-400 hover:text-darkgrey-900 active:bg-purple-pastel-500 active:text-darkgrey-900",
+  primary: "bg-darkgrey-900 text-white hover:bg-darkgrey-800 active:bg-darkgrey-700",
   secondary: "bg-steelblue-400 text-darkgrey-900 hover:bg-steelblue-500 active:bg-steelblue-600",
-  ghost: "bg-transparent hover:bg-purple-pastel-100 active:bg-purple-pastel-200",
-  danger: "bg-rose-500 text-beige-100 hover:bg-rose-600 active:bg-rose-700",
+  tertiary: "bg-transparent text-steelblue-600 hover:text-steelblue-700 hover:bg-steelblue-50",
+  ghost: "bg-transparent text-darkgrey-600 hover:text-darkgrey-900 hover:bg-purple-pastel-50",
+  danger: "bg-rose-500 text-white hover:bg-rose-600 active:bg-rose-700",
   ghostDanger: "text-rose-600 hover:bg-rose-50 active:bg-rose-100",
 };
 
@@ -28,7 +29,7 @@ const sizeStylesMap = {
   xl: "px-8 py-4 text-lg",
 };
 
-const baseStyles = "inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100";
+const baseStyles = "inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-purple-pastel-400";
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (

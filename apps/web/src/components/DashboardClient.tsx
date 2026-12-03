@@ -325,7 +325,7 @@ export default function DashboardClient() {
         />
       )}
       {notice && (
-        <div className="mb-4 rounded-xl border border-steelblue-400/25 bg-steelblue-400/[0.08] px-4 py-3 text-sm text-steelblue-700 animate-slide-up">
+        <div className="mb-4 rounded-xl border border-steelblue-300 bg-steelblue-50 px-4 py-3 text-sm text-steelblue-700 animate-slide-up">
           {notice}
         </div>
       )}
@@ -372,14 +372,14 @@ export default function DashboardClient() {
               )}
             </div>
           </CardHeader>
-          <CardDescription className="mt-2 max-w-2xl text-sm leading-6 text-parchment-400">
+          <CardDescription className="mt-2 max-w-2xl text-sm leading-6 text-darkgrey-500">
             {hasData
               ? `Latest valuation date: ${formatDate(dashboard?.meta.valuation_date ?? null)}. The graph uses the reviewed mappings and locally imported benchmark levels.`
               : "Import all four files below, or load the demo snapshot to explore the graph. Nothing leaves this laptop."}
           </CardDescription>
 
           {hasData && summary && (
-            <CardContent className="mt-5 pt-4 border-t border-beige-300">
+            <CardContent className="mt-5 pt-4 border-t border-beige-300/50">
               <dl className="flex flex-wrap gap-x-8 gap-y-4">
                 <SnapshotStat
                   label="Clients"
@@ -400,7 +400,7 @@ export default function DashboardClient() {
                 <SnapshotStat
                   label="Current Value"
                   value={formatCurrency(summary.total_current_value ?? null)}
-                  tone="text-emerald-300"
+                  tone="text-emerald-700"
                 />
                 <SnapshotStat
                   label="Total Gain/Loss"
@@ -412,8 +412,8 @@ export default function DashboardClient() {
                   tone={
                     summary.total_current_value !== null && summary.total_net_invested !== null &&
                     summary.total_current_value > summary.total_net_invested
-                      ? "text-emerald-300"
-                      : "text-rose-300"
+                      ? "text-emerald-700"
+                      : "text-rose-700"
                   }
                 />
                 <SnapshotStat
@@ -435,7 +435,7 @@ export default function DashboardClient() {
           )}
 
           {warnings.length > 0 && (
-            <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-3.5 py-3 text-xs text-amber-900 animate-slide-up">
+            <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-800 animate-slide-up">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold text-amber-700">Needs attention</p>
                 {mappingsNeedReview > 0 && (
@@ -447,7 +447,7 @@ export default function DashboardClient() {
                   </Link>
                 )}
               </div>
-              <ul className="mt-1.5 space-y-1 text-amber-800/80">
+              <ul className="mt-1.5 space-y-1 text-amber-700/80">
                 {warnings.map((warning) => (
                   <li key={warning}>• {warning}</li>
                 ))}
@@ -464,7 +464,7 @@ export default function DashboardClient() {
         />
 
         {hasData && (
-          <Card className="p-5 border border-rose-400/25 bg-rose-500/[0.04]">
+          <Card className="p-5 border border-rose-300 bg-rose-50">
             <CardHeader>
               <CardTitle className="text-base text-rose-700">Danger zone</CardTitle>
               <CardDescription className="text-sm text-rose-600/80">
@@ -497,7 +497,7 @@ export default function DashboardClient() {
         )}
       </div>
 
-      <footer className="mt-8 border-t border-beige-300 pt-4 text-xs leading-5 text-darkgrey-400">
+      <footer className="mt-8 border-t border-beige-300/50 pt-4 text-xs leading-5 text-darkgrey-400">
         Data stays in{" "}
         <code className="rounded bg-beige-200 px-1 py-0.5 text-darkgrey-600">
           data/local/mfd.sqlite3

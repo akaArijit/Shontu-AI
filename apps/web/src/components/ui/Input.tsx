@@ -60,12 +60,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={clsx(
-              "w-full rounded-lg border bg-warmwhite-50 text-darkgrey-900",
+              "w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-medium text-darkgrey-900",
               "transition-colors duration-150",
               "placeholder:text-darkgrey-400",
               "disabled:opacity-40 disabled:cursor-not-allowed",
               // Default state
-              "border-beige-300 bg-warmwhite-50",
+              "border-beige-300 bg-white",
               // Hover
               "hover:border-beige-400",
               // Focus

@@ -117,7 +117,7 @@ export function Dialog({
       <div
         ref={contentRef}
         className={clsx(
-          "glass-dialog w-full max-h-[90vh] overflow-y-auto",
+          "bg-warmwhite-100 rounded-2xl shadow-modal border border-beige-300/50 w-full max-h-[90vh] overflow-y-auto",
           sizeStyles[size],
         )}
         role="dialog"
@@ -128,7 +128,7 @@ export function Dialog({
         onKeyDown={contentKeyDownHandler}
       >
         {(title || showClose) && (
-          <div className="flex items-start justify-between gap-4 pb-4 border-b border-beige-300">
+          <div className="flex items-start justify-between gap-4 pb-4 border-b border-beige-300/50">
             <div className="min-w-0">
               {title && (
                 <h2
@@ -144,7 +144,7 @@ export function Dialog({
             </div>
             <button
               type="button"
-              className="btn-ghost shrink-0 px-3 py-1.5 text-xs"
+              className="btn-tertiary shrink-0 px-3 py-1.5 text-xs"
               onClick={onClose}
               aria-label="Close dialog"
             >
@@ -196,7 +196,7 @@ export function ConfirmDialog({
       role="presentation"
     >
       <div
-        className="glass-dialog w-full max-w-md p-6"
+        className="bg-warmwhite-100 rounded-2xl shadow-modal border border-beige-300/50 w-full max-w-md p-6"
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-title"

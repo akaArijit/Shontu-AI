@@ -156,7 +156,7 @@ export default function UploadPanel({
                 </div>
               </div>
               <input
-                className="mt-3 block w-full cursor-pointer rounded-lg border border-beige-300 bg-warmwhite-50 px-3 py-2 text-sm text-darkgrey-900 file:mr-3 file:rounded-md file:border-0 file:bg-steelblue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-steelblue-700 hover:file:bg-steelblue-100"
+                className="mt-3 block w-full cursor-pointer rounded-lg border border-beige-300 bg-white px-3 py-2 text-sm text-darkgrey-900 file:mr-3 file:rounded-md file:border-0 file:bg-steelblue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-steelblue-700 hover:file:bg-steelblue-100"
                 type="file"
                 accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
                 onChange={(event) => setFile(slot.key, event.target.files?.[0] ?? null)}

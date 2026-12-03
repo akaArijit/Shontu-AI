@@ -48,7 +48,7 @@ export function Tabs({
             onClick={() => !tab.disabled && onChange(tab.value)}
             className={clsx(
               "relative px-4 py-2 text-sm font-medium transition-colors duration-150",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-purple-pastel-400",
               "disabled:opacity-40 disabled:cursor-not-allowed",
               tab.disabled
                 ? "text-darkgrey-400 cursor-not-allowed"

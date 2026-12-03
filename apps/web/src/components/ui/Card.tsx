@@ -6,7 +6,7 @@ import { clsx } from "clsx";
 interface CardProps {
   children: ReactNode;
   className?: string;
-  variant?: "default" | "muted" | "inset" | "glass";
+  variant?: "default" | "muted" | "inset" | "glass" | "container";
   padding?: "none" | "sm" | "md" | "lg";
   hover?: boolean;
   onClick?: () => void;
@@ -20,13 +20,14 @@ const paddingStyles = {
 };
 
 const variantStyles = {
-  default: "rounded-2xl border border-beige-300 bg-beige-50 shadow-card",
-  muted: "rounded-xl border border-beige-300 bg-beige-100",
-  inset: "rounded-xl border border-beige-300 bg-beige-100/80",
-  glass: "rounded-2xl border border-beige-300/50 bg-beige-50/70 shadow-card backdrop-blur-sm",
+  default: "rounded-xl border border-beige-300/50 bg-warmwhite-100 shadow-card",
+  muted: "rounded-xl border border-beige-300/30 bg-beige-100/50",
+  inset: "rounded-xl border border-beige-300/30 bg-beige-100/80",
+  glass: "rounded-xl border border-beige-300/50 bg-warmwhite-100/70 shadow-card backdrop-blur-sm",
+  container: "rounded-2xl bg-beige-100 shadow-card",
 };
 
-const hoverStyles = "hover:border-purple-pastel-300 hover:bg-beige-100 transition-colors duration-150";
+const hoverStyles = "hover:border-beige-300 hover:shadow-elevated transition-all duration-150";
 
 export function Card({
   children,
@@ -84,5 +85,5 @@ export const CardFooter = ({
   children,
   className = "",
 }: { children: React.ReactNode; className?: string }) => (
-  <div className="px-4 pb-4 pt-2 border-t border-beige-300">{children}</div>
+  <div className="px-4 pb-4 pt-2 border-t border-beige-300/50">{children}</div>
 );
