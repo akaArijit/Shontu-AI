@@ -1,7 +1,7 @@
 /**
- * MFD Dashboard Design Tokens
+ * MFD Dashboard Design Tokens - Dark Theme
  * Single source of truth for all design decisions.
- * Pastel purple app background, dark grey nav, beige containers, warm off-white cards, white inputs.
+ * Dark ink background, parchment text, copper accents, sage highlights.
  */
 
 // ============================================================================
@@ -10,78 +10,70 @@
 
 /**
  * Semantic colour aliases mapped to the Tailwind palette.
- * Pastel purple app background, dark grey nav, beige containers, warm off-white cards, white inputs.
+ * Dark ink background, parchment text, copper accents, sage highlights.
  */
 export const colors = {
   // Brand colours
   brand: {
-    primary: "darkgrey",        // #323232 - Dark grey primary (nav, primary buttons)
-    primaryHover: "darkgrey/80", // Dark grey with opacity
-    primaryLight: "warmwhite-50", // Light warm white
-    accent: "purple-pastel",    // #C5ADC5 - Pastel purple accent (app background)
-    accentHover: "purple-pastel/80",
-    accentLight: "purple-pastel/10",
-    secondary: "steelblue",     // #B2B5E0 - Light steel blue (secondary buttons, links)
-    secondaryHover: "steelblue/80",
+    primary: "copper",        // Copper primary
+    primaryHover: "copper/80",
+    primaryLight: "peach-100",
+    accent: "copper",         // Copper accent
+    accentHover: "copper/80",
+    accentLight: "peach-100",
   },
 
-  // Semantic status colours (financial dashboard appropriate)
+  // Semantic status colours
   status: {
-    success: "emerald",   // Ahead, positive returns
-    warning: "amber",     // Needs review, partial data
-    danger: "rose",       // Behind, errors
-    neutral: "slate",     // In line, unavailable
-    info: "steelblue",    // Mappings, benchmarks
+    success: "sage",          // Ahead, positive returns
+    warning: "amber",         // Needs review, partial data
+    danger: "rose",           // Behind, errors
+    neutral: "warm",          // In line, unavailable
+    info: "copper",           // Mappings, benchmarks
   },
 
-  // Surface colours (layered system)
+  // Surface colours (dark mode - ink base)
   surface: {
-    app: "purple-pastel-400",       // #C5ADC5 - Application background (pastel purple)
-    nav: "darkgrey-900",            // #323232 - Navigation background
-    container: "beige-100",         // #DDD0C8 - Major content containers (beige)
-    card: "warmwhite-100",          // #F8F5F2 - Individual cards (warm off-white)
-    input: "white",                 // #FFFFFF - Inputs, search fields, dropdowns
-    overlay: "warmwhite-100",       // Modals, dropdowns
-    panel: "beige-100",             // Panel backgrounds
-    panelMuted: "beige-200",        // Muted panels
+    base: "ink-950",          // #12100e - Page background
+    elevated: "ink-900",      // #171411 - Cards, panels
+    overlay: "ink-900",       // Modals, dropdowns
+    panel: "ink-800",         // Panel backgrounds
+    panelMuted: "ink-850",    // Muted panels
   },
 
   // Border colours
   border: {
-    subtle: "beige-300/30",         // Subtle borders
-    default: "beige-300",           // Default borders #C4B3A8
-    strong: "beige-400",            // Strong borders
-    focus: "steelblue-500/50",      // Focus rings
-    card: "beige-300/50",           // Card borders
+    subtle: "warm-100/10",    // Subtle borders
+    default: "warm-100/15",   // Default borders
+    strong: "warm-200",       // Strong borders
+    focus: "copper-400/55",   // Focus rings
   },
 
   // Text colours
   text: {
-    primary: "darkgrey-900",        // #323232 - Primary text (dark charcoal)
-    secondary: "darkgrey-600",      // #5A5552 - Secondary text
-    muted: "darkgrey-400",          // #6B6560 - Muted text
-    subtle: "darkgrey-500",         // Subtle text
-    inverse: "white",               // On dark backgrounds (white)
-    nav: "white",                   // Navigation text
-    link: "steelblue-600",          // Links
-    accent: "purple-pastel-700",    // Accent text
+    primary: "parchment-100",   // #f1ebe2 - Primary text
+    secondary: "parchment-300", // #c1b5a5 - Secondary text
+    muted: "parchment-400",     // #9c8f80 - Muted text
+    subtle: "parchment-500",    // #7b7065 - Subtle text
+    inverse: "ink-950",         // On light backgrounds
+    link: "copper-300",         // Links
+    accent: "copper-300",       // Accent text
   },
 
   // State overlays
   overlay: {
-    scrim: "rgba(50, 50, 50, 0.6)",       // Modal backdrop
-    scrimLight: "rgba(50, 50, 50, 0.3)",  // Lighter scrim
+    scrim: "rgba(0, 0, 0, 0.6)",
+    scrimLight: "rgba(0, 0, 0, 0.3)",
   },
 } as const;
 
 // ============================================================================
-// TYPOGRAPHY SCALE
+// TYPOGRAPHY SCALE - Minimum 16px body, 14px table text
 // ============================================================================
 
 export const typography = {
   fontFamily: {
     sans: [
-      '"Inter"',
       '"Segoe UI Variable"',
       '"Segoe UI"',
       "Inter",
@@ -101,32 +93,32 @@ export const typography = {
 
   fontSize: {
     // Display
-    "display-xl": ["3.75rem", { lineHeight: "1.1", letterSpacing: "-0.02em" }], // 60px
-    "display-lg": ["3rem", { lineHeight: "1.1", letterSpacing: "-0.02em" }],   // 48px
-    "display-md": ["2.25rem", { lineHeight: "1.15", letterSpacing: "-0.01em" }], // 36px
-    "display-sm": ["1.875rem", { lineHeight: "1.2", letterSpacing: "0" }],      // 30px
+    "display-xl": ["3.75rem", { lineHeight: "1.1", letterSpacing: "-0.02em" }],
+    "display-lg": ["3rem", { lineHeight: "1.1", letterSpacing: "-0.02em" }],
+    "display-md": ["2.25rem", { lineHeight: "1.15", letterSpacing: "-0.01em" }],
+    "display-sm": ["1.875rem", { lineHeight: "1.2", letterSpacing: "0" }],
 
     // Headings
-    h1: ["2.25rem", { lineHeight: "1.25", letterSpacing: "-0.01em" }], // 36px
-    h2: ["1.875rem", { lineHeight: "1.3", letterSpacing: "0" }],       // 30px
-    h3: ["1.5rem", { lineHeight: "1.35", letterSpacing: "0" }],        // 24px
-    h4: ["1.25rem", { lineHeight: "1.4", letterSpacing: "0" }],        // 20px
-    h5: ["1.125rem", { lineHeight: "1.45", letterSpacing: "0" }],      // 18px
-    h6: ["1rem", { lineHeight: "1.5", letterSpacing: "0" }],           // 16px
+    h1: ["2.25rem", { lineHeight: "1.25", letterSpacing: "-0.01em" }],
+    h2: ["1.875rem", { lineHeight: "1.3", letterSpacing: "0" }],
+    h3: ["1.5rem", { lineHeight: "1.35", letterSpacing: "0" }],
+    h4: ["1.25rem", { lineHeight: "1.4", letterSpacing: "0" }],
+    h5: ["1.125rem", { lineHeight: "1.45", letterSpacing: "0" }],
+    h6: ["1rem", { lineHeight: "1.5", letterSpacing: "0" }],
 
     // Body - minimum 16px
-    "body-xl": ["1.125rem", { lineHeight: "1.6", letterSpacing: "0" }], // 18px
-    "body-lg": ["1rem", { lineHeight: "1.6", letterSpacing: "0" }],     // 16px
-    body: ["1rem", { lineHeight: "1.6", letterSpacing: "0" }],         // 16px
-    "body-sm": ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }], // 14px (for metadata only)
-    caption: ["0.8125rem", { lineHeight: "1.5", letterSpacing: "0.01em" }], // 13px
+    "body-xl": ["1.125rem", { lineHeight: "1.6", letterSpacing: "0" }],
+    "body-lg": ["1rem", { lineHeight: "1.6", letterSpacing: "0" }],
+    body: ["1rem", { lineHeight: "1.6", letterSpacing: "0" }],
+    "body-sm": ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }],
+    caption: ["0.8125rem", { lineHeight: "1.5", letterSpacing: "0.01em" }],
 
-    // UI Elements
-    eyebrow: ["0.75rem", { lineHeight: "1.5", letterSpacing: "0.1em" }], // 12px
-    button: ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }], // 14px
-    input: ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }],  // 14px
-    label: ["0.8125rem", { lineHeight: "1.5", letterSpacing: "0" }],   // 13px
-    tableCell: ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }], // 14px minimum
+    // UI Elements - minimum 14px for table text
+    eyebrow: ["0.75rem", { lineHeight: "1.5", letterSpacing: "0.1em" }],
+    button: ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }],
+    input: ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }],
+    label: ["0.8125rem", { lineHeight: "1.5", letterSpacing: "0" }],
+    tableCell: ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }],
   },
 
   fontWeight: {
@@ -159,36 +151,35 @@ export const typography = {
 
 export const spacing = {
   0: "0",
-  1: "0.25rem",  // 4px
-  2: "0.5rem",   // 8px
-  3: "0.75rem",  // 12px
-  4: "1rem",     // 16px
-  5: "1.25rem",  // 20px
-  6: "1.5rem",   // 24px
-  7: "1.75rem",  // 28px
-  8: "2rem",     // 32px
-  9: "2.25rem",  // 36px
-  10: "2.5rem",  // 40px
-  11: "2.75rem", // 44px
-  12: "3rem",    // 48px
-  14: "3.5rem",  // 56px
-  16: "4rem",    // 64px
-  20: "5rem",    // 80px
-  24: "6rem",    // 96px
-  28: "7rem",    // 112px
-  32: "8rem",    // 128px
+  1: "0.25rem",
+  2: "0.5rem",
+  3: "0.75rem",
+  4: "1rem",
+  5: "1.25rem",
+  6: "1.5rem",
+  7: "1.75rem",
+  8: "2rem",
+  9: "2.25rem",
+  10: "2.5rem",
+  11: "2.75rem",
+  12: "3rem",
+  14: "3.5rem",
+  16: "4rem",
+  20: "5rem",
+  24: "6rem",
+  28: "7rem",
+  32: "8rem",
 } as const;
 
-// Semantic spacing aliases
 export const space = {
   none: spacing[0],
-  xs: spacing[1],     // 4px
-  sm: spacing[2],     // 8px
-  md: spacing[4],     // 16px
-  lg: spacing[6],     // 24px
-  xl: spacing[8],     // 32px
-  "2xl": spacing[12], // 48px
-  "3xl": spacing[16], // 64px
+  xs: spacing[1],
+  sm: spacing[2],
+  md: spacing[4],
+  lg: spacing[6],
+  xl: spacing[8],
+  "2xl": spacing[12],
+  "3xl": spacing[16],
 } as const;
 
 // ============================================================================
@@ -197,25 +188,24 @@ export const space = {
 
 export const borderRadius = {
   none: "0",
-  sm: "0.25rem",    // 4px
-  md: "0.375rem",   // 6px
-  lg: "0.5rem",     // 8px
-  xl: "0.75rem",    // 12px
-  "2xl": "1rem",    // 16px
-  "3xl": "1.5rem",  // 24px
+  sm: "0.25rem",
+  md: "0.375rem",
+  lg: "0.5rem",
+  xl: "0.75rem",
+  "2xl": "1rem",
+  "3xl": "1.5rem",
   full: "9999px",
 } as const;
 
-// Semantic radius aliases
 export const radius = {
   none: "0",
   sm: "0.25rem",
-  default: "0.5rem",   // Default for inputs, buttons
+  default: "0.5rem",
   md: "0.5rem",
-  lg: "0.75rem",       // Cards, panels
-  xl: "1rem",          // Modals, dialogs
-  "2xl": "1.5rem",     // Large modals
-  full: "9999px",      // Pills, badges
+  lg: "0.75rem",
+  xl: "1rem",
+  "2xl": "1.5rem",
+  full: "9999px",
 } as const;
 
 // ============================================================================
@@ -224,29 +214,26 @@ export const radius = {
 
 export const shadows = {
   none: "none",
-  xs: "0 1px 2px rgba(50, 50, 50, 0.05)",
-  sm: "0 1px 2px rgba(50, 50, 50, 0.05), 0 1px 3px rgba(50, 50, 50, 0.1)",
-  default: "0 1px 3px rgba(50, 50, 50, 0.1), 0 1px 2px rgba(50, 50, 50, 0.06)",
-  md: "0 4px 6px -1px rgba(50, 50, 50, 0.1), 0 2px 4px -1px rgba(50, 50, 50, 0.06)",
-  lg: "0 10px 15px -3px rgba(50, 50, 50, 0.1), 0 4px 6px -2px rgba(50, 50, 50, 0.05)",
-  xl: "0 20px 25px -5px rgba(50, 50, 50, 0.1), 0 10px 10px -5px rgba(50, 50, 50, 0.04)",
-  "2xl": "0 25px 50px -12px rgba(50, 50, 50, 0.25)",
-  inner: "inset 0 2px 4px rgba(50, 50, 50, 0.06)",
+  xs: "0 1px 2px rgba(8, 6, 5, 0.05)",
+  sm: "0 1px 2px rgba(8, 6, 5, 0.05), 0 1px 3px rgba(8, 6, 5, 0.1)",
+  default: "0 1px 3px rgba(8, 6, 5, 0.1), 0 1px 2px rgba(8, 6, 5, 0.06)",
+  md: "0 4px 6px -1px rgba(8, 6, 5, 0.1), 0 2px 4px -1px rgba(8, 6, 5, 0.06)",
+  lg: "0 10px 15px -3px rgba(8, 6, 5, 0.1), 0 4px 6px -2px rgba(8, 6, 5, 0.05)",
+  xl: "0 20px 25px -5px rgba(8, 6, 5, 0.1), 0 10px 10px -5px rgba(8, 6, 5, 0.04)",
+  "2xl": "0 25px 50px -12px rgba(8, 6, 5, 0.25)",
+  inner: "inset 0 2px 4px rgba(8, 6, 5, 0.06)",
 
-  // Soft card shadows for new design - subtle depth
-  card: "0 1px 3px rgba(50, 50, 50, 0.06), 0 4px 12px -2px rgba(50, 50, 50, 0.05)",
-  elevated: "0 4px 12px -2px rgba(50, 50, 50, 0.08)",
-  canvas: "0 4px 24px -4px rgba(50, 50, 50, 0.1), 0 2px 8px -2px rgba(50, 50, 50, 0.06)",
+  card: "inset 0 1px 0 rgba(255, 244, 231, 0.045), 0 16px 38px rgba(8, 6, 5, 0.28)",
+  canvas: "inset 0 1px 0 rgba(255, 250, 244, 0.5), 0 18px 40px rgba(8, 6, 5, 0.26)",
 } as const;
 
-// Semantic shadow aliases
 export const shadow = {
   none: "none",
-  card: "0 1px 3px rgba(50, 50, 50, 0.06), 0 4px 12px -2px rgba(50, 50, 50, 0.05)",
-  elevated: "0 10px 25px -3px rgba(50, 50, 50, 0.08), 0 4px 6px -2px rgba(50, 50, 50, 0.04)",
-  modal: "0 25px 50px -12px rgba(50, 50, 50, 0.2), 0 10px 10px -5px rgba(50, 50, 50, 0.03)",
-  tooltip: "0 10px 15px -3px rgba(50, 50, 50, 0.08), 0 4px 6px -2px rgba(50, 50, 50, 0.04)",
-  dropdown: "0 10px 15px -3px rgba(50, 50, 50, 0.08), 0 4px 6px -2px rgba(50, 50, 50, 0.04)",
+  card: "inset 0 1px 0 rgba(255, 244, 231, 0.045), 0 16px 38px rgba(8, 6, 5, 0.28)",
+  elevated: "0 10px 25px -3px rgba(8, 6, 5, 0.1), 0 4px 6px -2px rgba(8, 6, 5, 0.05)",
+  modal: "0 25px 50px -12px rgba(8, 6, 5, 0.25), 0 10px 10px -5px rgba(8, 6, 5, 0.04)",
+  tooltip: "0 10px 15px -3px rgba(8, 6, 5, 0.1), 0 4px 6px -2px rgba(8, 6, 5, 0.05)",
+  dropdown: "0 10px 15px -3px rgba(8, 6, 5, 0.1), 0 4px 6px -2px rgba(8, 6, 5, 0.05)",
 } as const;
 
 // ============================================================================

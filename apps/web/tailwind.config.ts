@@ -5,130 +5,65 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Beige palette - major content containers
-        beige: {
-          50: "#FAF7F4",   // Near-white warm tint
-          100: "#DDD0C8",  // Page background - #DDD0C8
-          200: "#C4B3A8",  // Borders, divider lines - #C4B3A8
-          300: "#ABA096",
-          400: "#92857A",
-          500: "#7A6E62",
-          600: "#62584D",
-          700: "#4A423A",
-          800: "#332D26",
-          900: "#1D1813",
+        ink: {
+          950: "#12100e",
+          900: "#171411",
+          850: "#1a1714",
+          800: "#1e1b17",
+          750: "#24201c",
+          700: "#2b2621",
+          600: "#3a332c",
         },
-        // Dark grey palette - primary text, headers, nav, primary buttons
-        darkgrey: {
-          50: "#F0F0F0",
-          100: "#E0E0E0",
-          200: "#C0C0C0",
-          300: "#A0A0A0",
-          400: "#808080",
-          500: "#6B6560",  // Muted text - #6B6560
-          600: "#5A5552",  // Secondary text - #5A5552
-          700: "#4A4542",
-          800: "#3A3633",
-          900: "#323232",  // Primary text, header bg, nav bg - #323232
+        parchment: {
+          50: "#fbf7f1",
+          100: "#f1ebe2",
+          200: "#ded4c6",
+          300: "#c1b5a5",
+          400: "#9c8f80",
+          500: "#7b7065",
+          600: "#655b51",
         },
-        // Pastel purple - app background, accents, active nav
-        "purple-pastel": {
-          50: "#F5F0F5",
-          100: "#E8DEE8",
-          200: "#D1BBD1",
-          300: "#BA98BA",
-          400: "#C5ADC5",  // Main pastel purple - #C5ADC5
-          500: "#B89BB8",
-          600: "#A688A6",
-          700: "#8F738F",
-          800: "#785E78",
-          900: "#614A61",
+        copper: {
+          200: "#f0c7a8",
+          300: "#dfa273",
+          400: "#cf8452",
+          500: "#b96a3a",
+          600: "#9a542c",
+          700: "#7a4022",
         },
-        // Light steel blue - links, highlights, focus rings, secondary buttons
-        steelblue: {
-          50: "#F0F1F7",
-          100: "#E0E2EE",
-          200: "#C1C5DC",
-          300: "#A0A7CA",
-          400: "#B2B5E0",  // Light steel blue - #B2B5E0
-          500: "#8A90C8",
-          600: "#6B72B0",  // Links - darkened for contrast
-          700: "#555A90",
-          800: "#434770",
-          900: "#353958",
+        warm: {
+          100: "#e7dacb",
+          200: "#cbb9a6",
+          300: "#a9917c",
+          400: "#7e6a58",
+          500: "#5c4c3f",
+          600: "#443830",
+          700: "#302720",
         },
-        // Warm off-white for cards
-        warmwhite: {
-          50: "#FAF7F4",
-          100: "#F8F5F2",  // Warm off-white - #F8F5F2 (cards)
-          200: "#EBE2D7",
+        peach: {
+          100: "#faf3ec",
+          200: "#f4e8dc",
+          300: "#ecdccf",
+          400: "#dbc4b2",
         },
-        // White for inputs
-        white: {
-          DEFAULT: "#FFFFFF",
-        },
-        // Status colours (tuned for beige/warmwhite backgrounds)
-        emerald: {
-          50: "#ECFDF5",
-          100: "#D1FAE5",
-          200: "#A7F3D0",
-          300: "#6EE7B7",
-          400: "#34D399",
-          500: "#10B981",
-          600: "#059669",
-          700: "#047857",
-          800: "#065F46",
-          900: "#064E3B",
-        },
-        amber: {
-          50: "#FFFBEB",
-          100: "#FEF3C7",
-          200: "#FDE68A",
-          300: "#FCD34D",
-          400: "#FBBF24",
-          500: "#F59E0B",
-          600: "#D97706",
-          700: "#B45309",
-          800: "#92400E",
-          900: "#78350F",
-        },
-        rose: {
-          50: "#FFF1F2",
-          100: "#FFE4E6",
-          200: "#FECDD3",
-          300: "#FDA4AF",
-          400: "#FB7185",
-          500: "#F43F5E",
-          600: "#E11D48",
-          700: "#BE123C",
-          800: "#9F1239",
-          900: "#881337",
+        sage: {
+          300: "#a8b8a9",
+          400: "#879b8b",
+          500: "#6b7f70",
         },
       },
       boxShadow: {
-        card: "0 1px 3px rgba(50, 50, 50, 0.06), 0 4px 12px -2px rgba(50, 50, 50, 0.05)",
-        elevated: "0 10px 25px -3px rgba(50, 50, 50, 0.08), 0 4px 6px -2px rgba(50, 50, 50, 0.04)",
-        modal: "0 25px 50px -12px rgba(50, 50, 50, 0.2), 0 10px 10px -5px rgba(50, 50, 50, 0.03)",
-        tooltip: "0 10px 15px -3px rgba(50, 50, 50, 0.08), 0 4px 6px -2px rgba(50, 50, 50, 0.04)",
-        dropdown: "0 10px 15px -3px rgba(50, 50, 50, 0.08), 0 4px 6px -2px rgba(50, 50, 50, 0.04)",
+        card: "inset 0 1px 0 rgba(255, 244, 231, 0.045), 0 16px 38px rgba(8, 6, 5, 0.28)",
+        canvas: "inset 0 1px 0 rgba(255, 250, 244, 0.5), 0 18px 40px rgba(8, 6, 5, 0.26)",
       },
       fontFamily: {
         sans: [
-          '"Inter"',
           '"Segoe UI Variable"',
           '"Segoe UI"',
           "Inter",
           "ui-sans-serif",
           "system-ui",
           "sans-serif",
-        ],
-        mono: [
-          '"JetBrains Mono"',
-          '"Fira Code"',
-          "ui-monospace",
-          "SFMono-Regular",
-          "Menlo",
-          "monospace",
         ],
       },
       fontSize: {

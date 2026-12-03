@@ -184,16 +184,15 @@ test.describe('MFD Dashboard Regression Suite', () => {
     }
   });
 
-  test('Business Review page loads with demo data', async ({ page }) => {
+  test('Business Review page redirects to dashboard', async ({ page }) => {
     await page.goto(`${BASE_URL}/business-review`);
     await page.waitForLoadState('networkidle');
     await waitForContent(page);
-    await expect(page.locator('h1')).toContainText('Business Review');
-    // Check for summary cards - "Underperforming" label should be visible
-    await expect(page.locator('text=Underperforming').first()).toBeVisible();
+    // Should redirect to dashboard
+    await expect(page.locator('h1')).toContainText('MFD Portfolio Dashboard');
   });
 
-  test('Navigation between all four pages works', async ({ page }) => {
+  test('Navigation between all three pages works', async ({ page }) => {
     // Dashboard
     await page.goto(BASE_URL);
     await waitForContent(page);
@@ -209,10 +208,10 @@ test.describe('MFD Dashboard Regression Suite', () => {
     await waitForContent(page);
     await expect(page.locator('h1')).toContainText('Benchmark Mapping & Data');
 
-    // Business Review
+    // Business Review redirects to dashboard
     await page.goto(`${BASE_URL}/business-review`);
     await waitForContent(page);
-    await expect(page.locator('h1')).toContainText('Business Review');
+    await expect(page.locator('h1')).toContainText('MFD Portfolio Dashboard');
   });
 
   test('Empty state shows when database is empty', async ({ page }) => {

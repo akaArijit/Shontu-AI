@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
-import BusinessReviewClient from "@/components/BusinessReviewClient";
+"use client";
 
-export const metadata: Metadata = {
-  title: "Business Review | MFD Portfolio Dashboard",
-  description:
-    "Business review of underperformers, data gaps, concentration and coverage.",
-};
-
-export const dynamic = "force-dynamic";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export default function BusinessReviewPage() {
-  return <BusinessReviewClient />;
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace("/");
+  }, [router]);
+
+  return null;
 }

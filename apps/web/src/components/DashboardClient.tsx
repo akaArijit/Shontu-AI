@@ -2,18 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { Dialog, ConfirmDialog } from "@/components/ui/Dialog";
-import { ToastContainer, useToast } from "@/components/ui/Toast";
-import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { ErrorState } from "@/components/ui/ErrorState";
-import { Spinner } from "@/components/ui/LoadingState";
 import AppNav from "@/components/AppNav";
 import ImportProgress from "@/components/ImportProgress";
 import PreviewPanel from "@/components/PreviewPanel";
+import Toast, { ToastContainer } from "@/components/Toast";
 import UploadPanel from "@/components/UploadPanel";
 import { api } from "@/lib/api";
 import type { DashboardResponse, PreviewResponse } from "@/lib/types";
@@ -32,45 +24,25 @@ function formatCount(value: number): string {
   return value.toLocaleString("en-IN");
 }
 
-function formatCurrency(value: number | null): string {
-  if (value === null) return "—";
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function formatPercent(value: number | null): string {
-  if (value === null) return "—";
-  return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
-}
-
 function SnapshotStat({
   label,
   value,
   note,
-  tone,
-  onClick,
-  active = false,
 }: {
   label: string;
   value: string;
   note?: string;
-  tone?: string;
-  onClick?: () => void;
-  active?: boolean;
 }) {
   return (
     <div className="min-w-[116px]">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-darkgrey-500">
+      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-parchment-500">
         {label}
       </dt>
-      <dd className={`mt-1 text-sm font-semibold tabular-nums ${tone || "text-darkgrey-900"}`}>
+      <dd className="mt-1 text-sm font-semibold tabular-nums text-parchment-100">
         {value}
       </dd>
       {note && (
-        <dd className="mt-0.5 text-[11px] text-darkgrey-400">{note}</dd>
+        <dd className="mt-0.5 text-[11px] text-parchment-400">{note}</dd>
       )}
     </div>
   );
@@ -88,7 +60,7 @@ export default function DashboardClient() {
   const [operation, setOperation] = useState<
     "preview" | "confirm" | "demo" | null
   >(null);
-  const { toasts, addToast, removeToast } = useToast();
+  const [toasts, setToasts] = useState<Array<{ id: number; message: string; type: "success" | "error" }>>([]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -121,14 +93,6 @@ export default function DashboardClient() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [confirmDemo]);
-
-  const showToast = (message: string, type: "success" | "error" | "warning" | "info" = "info") => {
-    addToast(message, type);
-  };
-
-  const dismissToast = (id: number) => {
-    removeToast(id);
-  };
 
   async function handlePreview(
     clients: File,
@@ -209,16 +173,26 @@ export default function DashboardClient() {
     try {
       const result = await api.loadDemo(replace);
       setPreview(null);
-      showToast(
-        `Demo data loaded successfully: ${result.imported.clients} clients, ${result.imported.folios} folios, ${result.imported.portfolio_rows} portfolio rows, ${result.imported.transactions} transactions. ${result.imported.needs_review} mappings need review.`,
-        "success",
-      );
+      const toastId = Date.now();
+      setToasts((prev) => [
+        ...prev,
+        {
+          id: toastId,
+          message: `Demo data loaded successfully: ${result.imported.clients} clients, ${result.imported.folios} folios, ${result.imported.portfolio_rows} portfolio rows, ${result.imported.transactions} transactions. ${result.imported.needs_review} mappings need review.`,
+          type: "success",
+        },
+      ]);
       await refresh();
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Could not load demo data.",
-        "error",
-      );
+      const toastId = Date.now();
+      setToasts((prev) => [
+        ...prev,
+        {
+          id: toastId,
+          message: err instanceof Error ? err.message : "Could not load demo data.",
+          type: "error",
+        },
+      ]);
     } finally {
       setBusy(false);
       setOperation(null);
@@ -279,39 +253,21 @@ export default function DashboardClient() {
     }
   }
 
-  // Dashboard Skeleton for loading state
-  const DashboardSkeleton = () => (
-    <main className="page-container space-y-5 animate-fade-in">
-      <header className="mb-6">
-        <Skeleton variant="rectangular" width="200" height="24" className="mb-3" />
-        <Skeleton variant="rectangular" width="300" height="32" className="mb-2" />
-        <Skeleton variant="text" lines={2} />
-      </header>
-      <SkeletonCard lines={4} />
-      <SkeletonCard lines={3} />
-      <SkeletonCard lines={3} />
-    </main>
-  );
-
-  if (loading && !dashboard) {
-    return <DashboardSkeleton />;
-  }
-
   return (
-    <main className="page-container">
-      <header className="mb-6 animate-slide-up">
+    <main className="mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6 lg:px-8">
+      <header className="mb-6">
         <div className="mb-3">
           <AppNav active="upload" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-darkgrey-900 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-parchment-50 sm:text-3xl">
             MFD Portfolio Dashboard
           </h1>
-          <Badge tone="info" size="sm">
+          <span className="rounded-full bg-sage-500/10 px-2.5 py-1 text-[11px] font-semibold text-sage-300 ring-1 ring-inset ring-sage-500/25">
             Local only
-          </Badge>
+          </span>
         </div>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-darkgrey-500">
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-parchment-400">
           Upload the four InvestWell exports, review the snapshot, then open the
           benchmark graph. Detailed portfolio analytics stay in InvestWell; this
           app keeps only the local import and graph workflow.
@@ -319,142 +275,120 @@ export default function DashboardClient() {
       </header>
 
       {error && (
-        <ErrorState
-          message={error}
-          className="mb-4 animate-slide-up"
-        />
+        <div className="mb-4 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          {error}
+        </div>
       )}
       {notice && (
-        <div className="mb-4 rounded-xl border border-steelblue-300 bg-steelblue-50 px-4 py-3 text-sm text-steelblue-700 animate-slide-up">
+        <div className="mb-4 rounded-xl border border-copper-400/25 bg-copper-400/[0.08] px-4 py-3 text-sm text-copper-200">
           {notice}
         </div>
       )}
 
       {operation && (
-        <div className="mb-4 animate-slide-up">
+        <div className="mb-4">
           <ImportProgress kind={operation} />
         </div>
       )}
 
-      <div className="space-y-5 animate-fade-in">
-        <Card className="p-5">
-          <CardHeader>
-            <span className="eyebrow">Current snapshot</span>
-            <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <CardTitle className="text-xl">
+      <div className="space-y-5">
+        <section className="glass-panel overflow-hidden p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="eyebrow">Current snapshot</p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <h2 className="text-xl font-semibold tracking-tight text-parchment-50">
                   {loading && !dashboard
                     ? "Checking local snapshot…"
                     : hasData
                       ? "Snapshot ready"
                       : "No snapshot imported"}
-                </CardTitle>
-                <Badge
-                  tone={hasData ? "info" : "neutral"}
-                  size="sm"
+                </h2>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${
+                    hasData
+                      ? "bg-copper-400/10 text-copper-300 ring-copper-400/25"
+                      : "bg-parchment-50/[0.06] text-parchment-400 ring-warm-100/15"
+                  }`}
                 >
                   {hasData ? "Graph available" : "Upload required"}
-                </Badge>
+                </span>
               </div>
-              {hasData && (
-                <div className="flex shrink-0 flex-wrap gap-2">
-                  <Link href="/graph">
-                    <Button variant="primary" size="sm">
-                      Open Graph
-                    </Button>
-                  </Link>
-                  <Link href="/benchmarks">
-                    <Button variant="secondary" size="sm">
-                      Benchmark Data
-                    </Button>
-                  </Link>
-                </div>
-              )}
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-parchment-400">
+                {hasData
+                  ? `Latest valuation date: ${formatDate(dashboard?.meta.valuation_date ?? null)}. The graph uses the reviewed mappings and locally imported benchmark levels.`
+                  : "Import all four files below, or load the demo snapshot to explore the graph. Nothing leaves this laptop."}
+              </p>
             </div>
-          </CardHeader>
-          <CardDescription className="mt-2 max-w-2xl text-sm leading-6 text-darkgrey-500">
-            {hasData
-              ? `Latest valuation date: ${formatDate(dashboard?.meta.valuation_date ?? null)}. The graph uses the reviewed mappings and locally imported benchmark levels.`
-              : "Import all four files below, or load the demo snapshot to explore the graph. Nothing leaves this laptop."}
-          </CardDescription>
+            {hasData && (
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <Link className="btn-primary px-4 py-2 text-sm" href="/graph">
+                  Open Graph
+                </Link>
+                <Link
+                  className="btn-secondary px-4 py-2 text-sm"
+                  href="/benchmarks"
+                >
+                  Benchmark Data
+                </Link>
+              </div>
+            )}
+          </div>
 
           {hasData && summary && (
-            <CardContent className="mt-5 pt-4 border-t border-beige-300/50">
-              <dl className="flex flex-wrap gap-x-8 gap-y-4">
-                <SnapshotStat
-                  label="Clients"
-                  value={formatCount(summary.clients)}
-                />
-                <SnapshotStat
-                  label="Folios"
-                  value={formatCount(summary.folios)}
-                />
-                <SnapshotStat
-                  label="Transactions"
-                  value={formatCount(summary.transactions)}
-                />
-                <SnapshotStat
-                  label="Total Invested"
-                  value={formatCurrency(summary.total_gross_invested ?? summary.total_net_invested ?? null)}
-                />
-                <SnapshotStat
-                  label="Current Value"
-                  value={formatCurrency(summary.total_current_value ?? null)}
-                  tone="text-emerald-700"
-                />
-                <SnapshotStat
-                  label="Total Gain/Loss"
-                  value={
-                    summary.total_current_value !== null && summary.total_net_invested !== null
-                      ? formatCurrency(summary.total_current_value - summary.total_net_invested)
-                      : "—"
-                  }
-                  tone={
-                    summary.total_current_value !== null && summary.total_net_invested !== null &&
-                    summary.total_current_value > summary.total_net_invested
-                      ? "text-emerald-700"
-                      : "text-rose-700"
-                  }
-                />
-                <SnapshotStat
-                  label="Mappings reviewed"
-                  note={
-                    mappingsNeedReview > 0
-                      ? `${mappingsNeedReview} ${mappingsNeedReview === 1 ? "needs" : "need"} review`
-                      : "All reviewed"
-                  }
-                  value={formatCount(mappingsReady)}
-                />
-                <SnapshotStat
-                  label="Comparisons ready"
-                  note="Folios with a local comparison"
-                  value={formatCount(summary.benchmark_comparisons_available)}
-                />
-              </dl>
-            </CardContent>
+            <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-4 border-t border-warm-100/15 pt-4">
+              <SnapshotStat
+                label="Clients"
+                value={formatCount(summary.clients)}
+              />
+              <SnapshotStat
+                label="Folios"
+                value={formatCount(summary.folios)}
+              />
+              <SnapshotStat
+                label="Transactions"
+                value={formatCount(summary.transactions)}
+              />
+              <SnapshotStat
+                label="Mappings reviewed"
+                note={
+                  mappingsNeedReview > 0
+                    ? `${mappingsNeedReview} ${mappingsNeedReview === 1 ? "needs" : "need"} review`
+                    : "All reviewed"
+                }
+                value={formatCount(mappingsReady)}
+              />
+              <SnapshotStat
+                label="Comparisons ready"
+                note="Folios with a local comparison"
+                value={formatCount(
+                  summary.benchmark_comparisons_available,
+                )}
+              />
+            </dl>
           )}
 
           {warnings.length > 0 && (
-            <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-800 animate-slide-up">
+            <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-3.5 py-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-amber-700">Needs attention</p>
+                <p className="font-semibold text-amber-200">Needs attention</p>
                 {mappingsNeedReview > 0 && (
                   <Link
-                    className="font-medium text-steelblue-600 underline decoration-steelblue-400/40 underline-offset-2 hover:text-steelblue-700"
+                    className="font-medium text-amber-200 underline decoration-amber-400/40 underline-offset-2 hover:text-amber-100"
                     href="/benchmarks"
                   >
                     Review benchmark data
                   </Link>
                 )}
               </div>
-              <ul className="mt-1.5 space-y-1 text-amber-700/80">
+              <ul className="mt-1.5 space-y-1 text-amber-100/80">
                 {warnings.map((warning) => (
                   <li key={warning}>• {warning}</li>
                 ))}
               </ul>
             </div>
           )}
-        </Card>
+        </section>
 
         <UploadPanel
           busy={busy}
@@ -464,27 +398,26 @@ export default function DashboardClient() {
         />
 
         {hasData && (
-          <Card className="p-5 border border-rose-300 bg-rose-50">
-            <CardHeader>
-              <CardTitle className="text-base text-rose-700">Danger zone</CardTitle>
-              <CardDescription className="text-sm text-rose-600/80">
-                This permanently deletes the current local snapshot (clients, folios,
-                transactions, portfolio valuation, scheme mappings and benchmark
-                levels). It cannot be undone.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button
-                variant="danger"
+          <section className="panel p-5 border border-rose-400/25 bg-rose-500/05">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="text-base font-semibold text-rose-200">Danger zone</h3>
+                <p className="mt-1 text-sm text-rose-100/80">
+                  This permanently deletes the current local snapshot (clients, folios,
+                  transactions, portfolio valuation, scheme mappings and benchmark
+                  levels). It cannot be undone.
+                </p>
+              </div>
+              <button
+                className="btn-primary bg-rose-500 hover:bg-rose-600 border-rose-400/30 text-rose-50 self-start"
                 disabled={busy}
                 onClick={() => setConfirmDelete(true)}
                 type="button"
-                className="self-start"
               >
                 Delete current data
-              </Button>
-            </CardContent>
-          </Card>
+              </button>
+            </div>
+          </section>
         )}
 
         {preview && (
@@ -497,40 +430,141 @@ export default function DashboardClient() {
         )}
       </div>
 
-      <footer className="mt-8 border-t border-beige-300/50 pt-4 text-xs leading-5 text-darkgrey-400">
+      <footer className="mt-8 border-t border-warm-100/15 pt-4 text-xs leading-5 text-parchment-400">
         Data stays in{" "}
-        <code className="rounded bg-beige-200 px-1 py-0.5 text-darkgrey-600">
+        <code className="rounded bg-parchment-50/[0.06] px-1 py-0.5 text-parchment-400">
           data/local/mfd.sqlite3
         </code>
         . Original XLSX/CSV files are not retained, and no data is sent to a
         cloud service.
       </footer>
 
-      <ConfirmDialog
-        open={confirmDemo}
-        onClose={() => setConfirmDemo(false)}
-        onConfirm={() => void loadDemo(true)}
-        title="Replace local snapshot?"
-        message="Loading demo data will replace all currently imported local data with the synthetic demo snapshot. This cannot be undone."
-        confirmText="Replace with demo"
-        cancelText="Cancel"
-        variant="primary"
-        loading={busy}
-      />
-
-      <ConfirmDialog
-        open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        onConfirm={resetData}
-        title="Delete current data?"
-        message="This will permanently delete the current local dashboard data. This cannot be undone."
-        confirmText="Delete current data"
-        cancelText="Cancel"
-        variant="danger"
-        loading={busy}
-      />
-
-      <ToastContainer toasts={toasts} onClose={dismissToast} />
+      {confirmDemo && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0908]/80 p-4 backdrop-blur-sm"
+          role="presentation"
+          onClick={() => setConfirmDemo(false)}
+        >
+          <div
+            aria-labelledby="demo-confirm-title"
+            aria-modal="true"
+            className="glass-dialog w-full max-w-md p-6"
+            role="dialog"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400/10 text-sm font-semibold text-amber-300 ring-1 ring-inset ring-amber-400/25">
+                !
+              </span>
+              <div>
+                <h2
+                  className="text-base font-semibold text-parchment-100"
+                  id="demo-confirm-title"
+                >
+                  Replace local snapshot?
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-parchment-400">
+                  Loading demo data will replace all currently imported local data
+                  with the synthetic demo snapshot. This cannot be undone.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                autoFocus
+                className="btn-secondary"
+                onClick={() => setConfirmDemo(false)}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button
+                className="btn-primary"
+                disabled={busy}
+                onClick={() => {
+                  setConfirmDemo(false);
+                  void loadDemo(true);
+                }}
+                title={
+                  busy
+                    ? "Wait for the current operation to finish"
+                    : "Replace the local snapshot with demo data"
+                }
+                type="button"
+              >
+                Replace with demo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0908]/80 p-4 backdrop-blur-sm"
+          role="presentation"
+          onClick={() => setConfirmDelete(false)}
+        >
+          <div
+            aria-labelledby="delete-confirm-title"
+            aria-modal="true"
+            className="glass-dialog w-full max-w-md p-6"
+            role="dialog"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-400/10 text-sm font-semibold text-rose-300 ring-1 ring-inset ring-rose-400/25">
+                !
+              </span>
+              <div>
+                <h2
+                  className="text-base font-semibold text-parchment-100"
+                  id="delete-confirm-title"
+                >
+                  Delete current data?
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-parchment-400">
+                  This will permanently delete the current local dashboard data.
+                  This cannot be undone.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                autoFocus
+                className="btn-secondary"
+                onClick={() => setConfirmDelete(false)}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button
+                className="btn-primary bg-rose-500 hover:bg-rose-600 border-rose-400/30"
+                disabled={busy}
+                onClick={() => {
+                  setConfirmDelete(false);
+                  void resetData();
+                }}
+                title={busy ? "Wait for the current operation to finish" : "Delete all local snapshot data"}
+                type="button"
+              >
+                Delete current data
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      <ToastContainer>
+        {toasts.map((toast) => (
+          <Toast
+            key={toast.id}
+            message={toast.message}
+            type={toast.type}
+            onClose={() =>
+              setToasts((prev) => prev.filter((t) => t.id !== toast.id))
+            }
+          />
+        ))}
+      </ToastContainer>
     </main>
   );
 }
