@@ -110,7 +110,7 @@ export const typography = {
     // Body
     "body-xl": ["1.125rem", { lineHeight: "1.6", letterSpacing: "0" }], // 18px
     "body-lg": ["1rem", { lineHeight: "1.6", letterSpacing: "0" }],     // 16px
-    body: ["0.9375rem", { lineHeight: "1.6", letterSpacing: "0" }],     // 15px
+    body: ["1rem", { lineHeight: "1.6", letterSpacing: "0" }],         // 16px
     "body-sm": ["0.875rem", { lineHeight: "1.5", letterSpacing: "0" }], // 14px
     caption: ["0.8125rem", { lineHeight: "1.5", letterSpacing: "0.01em" }], // 13px
 
