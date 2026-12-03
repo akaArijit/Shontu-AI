@@ -7,12 +7,12 @@ type Tone = "success" | "warning" | "danger" | "neutral" | "info" | "default";
 type Size = "xs" | "sm" | "md";
 
 const toneStyles: Record<string, string> = {
-  success: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/25",
-  warning: "bg-amber-400/10 text-amber-300 ring-amber-400/25",
-  danger: "bg-rose-400/10 text-rose-300 ring-rose-400/25",
-  neutral: "bg-parchment-50/[0.06] text-parchment-300 ring-warm-100/15",
-  info: "bg-copper-400/10 text-copper-300 ring-copper-400/25",
-  default: "bg-parchment-50/[0.06] text-parchment-300 ring-warm-100/15",
+  success: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  warning: "bg-amber-50 text-amber-700 ring-amber-200",
+  danger: "bg-rose-50 text-rose-700 ring-rose-200",
+  neutral: "bg-beige-200 text-darkgrey-600 ring-beige-300",
+  info: "bg-steelblue-50 text-steelblue-700 ring-steelblue-200",
+  default: "bg-beige-200 text-darkgrey-600 ring-beige-300",
 };
 
 const sizeStyles = {

@@ -1,7 +1,7 @@
 /**
  * MFD Dashboard Design Tokens
  * Single source of truth for all design decisions.
- * Deep navy/teal primary, light background, one accent, soft shadows, rounded corners.
+ * Beige base, dark grey text, pastel purple accents, light steel blue highlights.
  */
 
 // ============================================================================
@@ -10,17 +10,17 @@
 
 /**
  * Semantic colour aliases mapped to the Tailwind palette.
- * Deep navy/teal primary, light background, one accent (amber), soft shadows.
+ * Beige base, dark grey text, pastel purple accents, light steel blue highlights.
  */
 export const colors = {
   // Brand colours
   brand: {
-    primary: "navy-700",      // #1e3a5f - Deep navy primary
-    primaryHover: "navy-600", // #254f7c
-    primaryLight: "navy-50",  // #f0f4f8
-    accent: "amber-500",      // #f59e0b - Single accent color
-    accentHover: "amber-400", // #fbbf24
-    accentLight: "amber-50",  // #fffbeb
+    primary: "darkgrey",        // #323232 - Dark grey primary
+    primaryHover: "darkgrey/80", // Dark grey with opacity
+    primaryLight: "beige-50",   // Light beige
+    accent: "purple-pastel",    // #C5ADC5 - Pastel purple accent
+    accentHover: "purple-pastel/80",
+    accentLight: "purple-pastel/10",
   },
 
   // Semantic status colours (financial dashboard appropriate)
@@ -29,41 +29,41 @@ export const colors = {
     warning: "amber",     // Needs review, partial data
     danger: "rose",       // Behind, errors
     neutral: "slate",     // In line, unavailable
-    info: "navy",         // Mappings, benchmarks
+    info: "steelblue",    // Mappings, benchmarks
   },
 
-  // Surface colours (light mode - clean and professional)
+  // Surface colours (light mode - beige base)
   surface: {
-    base: "slate-50",           // #f8fafc - Page background
-    elevated: "white",          // #ffffff - Cards, panels
-    overlay: "slate-100",       // #f1f5f9 - Modals, dropdowns
-    panel: "slate-50",          // #f8fafc - Panel backgrounds
-    panelMuted: "slate-100",    // #f1f5f9 - Muted panels
+    base: "beige-100",           // #DDD0C8 - Page background
+    elevated: "beige-50",        // #F2ECE7 - Cards, panels
+    overlay: "beige-100",        // Modals, dropdowns
+    panel: "beige-100",          // Panel backgrounds
+    panelMuted: "beige-200",     // Muted panels
   },
 
   // Border colours
   border: {
-    subtle: "slate-200/50",     // Subtle borders
-    default: "slate-200",       // Default borders
-    strong: "slate-300",        // Strong borders
-    focus: "navy-500/50",       // Focus rings
+    subtle: "beige-300/50",      // Subtle borders
+    default: "beige-300",        // Default borders #C4B3A8
+    strong: "beige-400",         // Strong borders
+    focus: "steelblue-500/50",   // Focus rings
   },
 
   // Text colours
   text: {
-    primary: "slate-900",       // #0f172a - Primary text
-    secondary: "slate-600",     // #475569 - Secondary text
-    muted: "slate-400",         // #94a3b8 - Muted text
-    subtle: "slate-500",        // #64748b - Subtle text
-    inverse: "white",           // #ffffff - On dark backgrounds
-    link: "navy-600",           // #254f7c - Links
-    accent: "amber-700",        // #b45309 - Accent text
+    primary: "darkgrey-900",      // #323232 - Primary text
+    secondary: "darkgrey-600",    // #5A5552 - Secondary text
+    muted: "darkgrey-400",        // #6B6560 - Muted text
+    subtle: "darkgrey-500",       // Subtle text
+    inverse: "beige-100",         // On dark backgrounds
+    link: "steelblue-600",        // Links
+    accent: "purple-pastel-700",  // Accent text
   },
 
   // State overlays
   overlay: {
-    scrim: "rgba(15, 23, 42, 0.6)",       // Modal backdrop
-    scrimLight: "rgba(15, 23, 42, 0.3)",  // Lighter scrim
+    scrim: "rgba(50, 50, 50, 0.6)",       // Modal backdrop
+    scrimLight: "rgba(50, 50, 50, 0.3)",  // Lighter scrim
   },
 } as const;
 
@@ -217,28 +217,28 @@ export const radius = {
 
 export const shadows = {
   none: "none",
-  xs: "0 1px 2px rgba(15, 23, 42, 0.05)",
-  sm: "0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.1)",
-  default: "0 1px 3px rgba(15, 23, 42, 0.1), 0 1px 2px rgba(15, 23, 42, 0.06)",
-  md: "0 4px 6px -1px rgba(15, 23, 42, 0.1), 0 2px 4px -1px rgba(15, 23, 42, 0.06)",
-  lg: "0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)",
-  xl: "0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 10px 10px -5px rgba(15, 23, 42, 0.04)",
-  "2xl": "0 25px 50px -12px rgba(15, 23, 42, 0.25)",
-  inner: "inset 0 2px 4px rgba(15, 23, 42, 0.06)",
+  xs: "0 1px 2px rgba(50, 50, 50, 0.05)",
+  sm: "0 1px 2px rgba(50, 50, 50, 0.05), 0 1px 3px rgba(50, 50, 50, 0.1)",
+  default: "0 1px 3px rgba(50, 50, 50, 0.1), 0 1px 2px rgba(50, 50, 50, 0.06)",
+  md: "0 4px 6px -1px rgba(50, 50, 50, 0.1), 0 2px 4px -1px rgba(50, 50, 50, 0.06)",
+  lg: "0 10px 15px -3px rgba(50, 50, 50, 0.1), 0 4px 6px -2px rgba(50, 50, 50, 0.05)",
+  xl: "0 20px 25px -5px rgba(50, 50, 50, 0.1), 0 10px 10px -5px rgba(50, 50, 50, 0.04)",
+  "2xl": "0 25px 50px -12px rgba(50, 50, 50, 0.25)",
+  inner: "inset 0 2px 4px rgba(50, 50, 50, 0.06)",
 
   // Soft card shadows for new design
-  card: "0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.08)",
-  canvas: "0 4px 24px -4px rgba(15, 23, 42, 0.12), 0 2px 8px -2px rgba(15, 23, 42, 0.08)",
+  card: "0 1px 3px rgba(50, 50, 50, 0.08), 0 4px 12px -2px rgba(50, 50, 50, 0.08)",
+  canvas: "0 4px 24px -4px rgba(50, 50, 50, 0.12), 0 2px 8px -2px rgba(50, 50, 50, 0.08)",
 } as const;
 
 // Semantic shadow aliases
 export const shadow = {
   none: "none",
-  card: "0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.08)",
-  elevated: "0 10px 25px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)",
-  modal: "0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 10px 10px -5px rgba(15, 23, 42, 0.04)",
-  tooltip: "0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)",
-  dropdown: "0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)",
+  card: "0 1px 3px rgba(50, 50, 50, 0.08), 0 4px 12px -2px rgba(50, 50, 50, 0.08)",
+  elevated: "0 10px 25px -3px rgba(50, 50, 50, 0.1), 0 4px 6px -2px rgba(50, 50, 50, 0.05)",
+  modal: "0 25px 50px -12px rgba(50, 50, 50, 0.25), 0 10px 10px -5px rgba(50, 50, 50, 0.04)",
+  tooltip: "0 10px 15px -3px rgba(50, 50, 50, 0.1), 0 4px 6px -2px rgba(50, 50, 50, 0.05)",
+  dropdown: "0 10px 15px -3px rgba(50, 50, 50, 0.1), 0 4px 6px -2px rgba(50, 50, 50, 0.05)",
 } as const;
 
 // ============================================================================
@@ -301,28 +301,28 @@ export const zIndex = {
 export const componentStates = {
   // Button states
   button: {
-    default: "bg-navy-700 text-white hover:bg-navy-600",
-    secondary: "border-slate-200 bg-white hover:border-navy-300 hover:bg-slate-50",
-    ghost: "bg-transparent hover:bg-slate-100",
-    danger: "bg-rose-500 text-white hover:bg-rose-600",
+    default: "bg-darkgrey-900 text-beige-100 hover:bg-purple-pastel hover:text-darkgrey-900",
+    secondary: "bg-steelblue-500 text-darkgrey-900 hover:bg-steelblue-600",
+    ghost: "bg-transparent hover:bg-purple-pastel/10",
+    danger: "bg-rose-500 text-beige-100 hover:bg-rose-600",
     ghostDanger: "text-rose-600 hover:bg-rose-50",
     disabled: "opacity-40 cursor-not-allowed",
   },
 
   // Input states
   input: {
-    default: "border-slate-200 bg-white",
-    hover: "hover:border-slate-300",
-    focus: "focus:border-navy-500 focus:ring-2 focus:ring-navy-500/20",
+    default: "border-beige-300 bg-warmwhite",
+    hover: "hover:border-beige-400",
+    focus: "focus:border-steelblue-500 focus:ring-2 focus:ring-steelblue-500/20",
     error: "border-rose-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20",
     disabled: "opacity-40 cursor-not-allowed",
   },
 
   // Card states
   card: {
-    default: "border-slate-200 bg-white",
-    hover: "hover:border-navy-300 hover:bg-slate-50",
-    selected: "border-navy-400/30 bg-navy-50",
+    default: "border-beige-300 bg-beige-50 shadow-card",
+    hover: "hover:border-beige-400 hover:bg-beige-100",
+    selected: "border-purple-pastel/30 bg-purple-pastel/10",
   },
 
   // Badge tones (status colours)
@@ -330,12 +330,12 @@ export const componentStates = {
     success: "bg-emerald-50 text-emerald-700 ring-emerald-200",
     warning: "bg-amber-50 text-amber-700 ring-amber-200",
     danger: "bg-rose-50 text-rose-700 ring-rose-200",
-    neutral: "bg-slate-100 text-slate-600 ring-slate-200",
-    info: "bg-navy-50 text-navy-700 ring-navy-200",
+    neutral: "bg-beige-200 text-darkgrey-600 ring-beige-300",
+    info: "bg-steelblue-50 text-steelblue-700 ring-steelblue-200",
   },
 
   // Focus ring
-  focusRing: "focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
+  focusRing: "focus:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100",
 } as const;
 
 // ============================================================================

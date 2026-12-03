@@ -63,14 +63,14 @@ function SnapshotStat({
 }) {
   return (
     <div className="min-w-[116px]">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-parchment-500">
+      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-darkgrey-500">
         {label}
       </dt>
-      <dd className={`mt-1 text-sm font-semibold tabular-nums ${tone || "text-parchment-100"}`}>
+      <dd className={`mt-1 text-sm font-semibold tabular-nums ${tone || "text-darkgrey-900"}`}>
         {value}
       </dd>
       {note && (
-        <dd className="mt-0.5 text-[11px] text-parchment-400">{note}</dd>
+        <dd className="mt-0.5 text-[11px] text-darkgrey-400">{note}</dd>
       )}
     </div>
   );
@@ -304,14 +304,14 @@ export default function DashboardClient() {
           <AppNav active="upload" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-parchment-50 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-darkgrey-900 sm:text-3xl">
             MFD Portfolio Dashboard
           </h1>
           <Badge tone="info" size="sm">
             Local only
           </Badge>
         </div>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-parchment-400">
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-darkgrey-500">
           Upload the four InvestWell exports, review the snapshot, then open the
           benchmark graph. Detailed portfolio analytics stay in InvestWell; this
           app keeps only the local import and graph workflow.
@@ -325,7 +325,7 @@ export default function DashboardClient() {
         />
       )}
       {notice && (
-        <div className="mb-4 rounded-xl border border-copper-400/25 bg-copper-400/[0.08] px-4 py-3 text-sm text-copper-200 animate-slide-up">
+        <div className="mb-4 rounded-xl border border-steelblue-400/25 bg-steelblue-400/[0.08] px-4 py-3 text-sm text-steelblue-700 animate-slide-up">
           {notice}
         </div>
       )}
@@ -379,7 +379,7 @@ export default function DashboardClient() {
           </CardDescription>
 
           {hasData && summary && (
-            <CardContent className="mt-5 pt-4 border-t border-warm-100/15">
+            <CardContent className="mt-5 pt-4 border-t border-beige-300">
               <dl className="flex flex-wrap gap-x-8 gap-y-4">
                 <SnapshotStat
                   label="Clients"
@@ -435,19 +435,19 @@ export default function DashboardClient() {
           )}
 
           {warnings.length > 0 && (
-            <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-3.5 py-3 text-xs animate-slide-up">
+            <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-3.5 py-3 text-xs text-amber-900 animate-slide-up">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-amber-200">Needs attention</p>
+                <p className="font-semibold text-amber-700">Needs attention</p>
                 {mappingsNeedReview > 0 && (
                   <Link
-                    className="font-medium text-amber-200 underline decoration-amber-400/40 underline-offset-2 hover:text-amber-100"
+                    className="font-medium text-steelblue-600 underline decoration-steelblue-400/40 underline-offset-2 hover:text-steelblue-700"
                     href="/benchmarks"
                   >
                     Review benchmark data
                   </Link>
                 )}
               </div>
-              <ul className="mt-1.5 space-y-1 text-amber-100/80">
+              <ul className="mt-1.5 space-y-1 text-amber-800/80">
                 {warnings.map((warning) => (
                   <li key={warning}>• {warning}</li>
                 ))}
@@ -466,8 +466,8 @@ export default function DashboardClient() {
         {hasData && (
           <Card className="p-5 border border-rose-400/25 bg-rose-500/[0.04]">
             <CardHeader>
-              <CardTitle className="text-base text-rose-200">Danger zone</CardTitle>
-              <CardDescription className="text-sm text-rose-100/80">
+              <CardTitle className="text-base text-rose-700">Danger zone</CardTitle>
+              <CardDescription className="text-sm text-rose-600/80">
                 This permanently deletes the current local snapshot (clients, folios,
                 transactions, portfolio valuation, scheme mappings and benchmark
                 levels). It cannot be undone.
@@ -497,9 +497,9 @@ export default function DashboardClient() {
         )}
       </div>
 
-      <footer className="mt-8 border-t border-warm-100/15 pt-4 text-xs leading-5 text-parchment-400">
+      <footer className="mt-8 border-t border-beige-300 pt-4 text-xs leading-5 text-darkgrey-400">
         Data stays in{" "}
-        <code className="rounded bg-parchment-50/[0.06] px-1 py-0.5 text-parchment-400">
+        <code className="rounded bg-beige-200 px-1 py-0.5 text-darkgrey-600">
           data/local/mfd.sqlite3
         </code>
         . Original XLSX/CSV files are not retained, and no data is sent to a

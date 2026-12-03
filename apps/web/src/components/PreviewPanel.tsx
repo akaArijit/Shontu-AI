@@ -62,28 +62,28 @@ function SectionMapping({
       </CardHeader>
       <CardContent className="px-0 pt-2">
         {details.layout_warning && (
-          <div className="mt-2 text-xs text-amber-300">{details.layout_warning}</div>
+          <div className="mt-2 text-xs text-amber-700">{details.layout_warning}</div>
         )}
         <dl className="mt-3 max-h-48 space-y-1 overflow-auto text-xs">
           {Object.entries(details.mapping).map(([internal, source]) => (
             <div key={internal} className="flex gap-1">
-              <dt className="min-w-[120px] font-medium text-parchment-400">{internal}:</dt>
-              <dd className="truncate text-parchment-400">{source}</dd>
+              <dt className="min-w-[120px] font-medium text-darkgrey-500">{internal}:</dt>
+              <dd className="truncate text-darkgrey-500">{source}</dd>
             </div>
           ))}
         </dl>
         {details.missing_required.length > 0 && (
-          <p className="mt-3 text-xs font-medium text-rose-300">
+          <p className="mt-3 text-xs font-medium text-rose-600">
             Missing: {details.missing_required.join(", ")}
           </p>
         )}
         {details.ignored_sensitive_columns.length > 0 && (
-          <p className="mt-2 text-xs text-amber-300">
+          <p className="mt-2 text-xs text-amber-700">
             Ignored sensitive columns: {details.ignored_sensitive_columns.join(", ")}
           </p>
         )}
         {details.unmapped_columns.length > 0 && (
-          <p className="mt-2 text-xs text-parchment-400">
+          <p className="mt-2 text-xs text-darkgrey-500">
             Other columns: {details.unmapped_columns.join(", ")}
           </p>
         )}
@@ -100,7 +100,7 @@ function IssueList({
   total: number;
 }) {
   if (issues.length === 0) {
-    return <p className="mt-2 text-xs text-parchment-400">No row issues detected.</p>;
+    return <p className="mt-2 text-xs text-darkgrey-500">No row issues detected.</p>;
   }
   return (
     <ul className="mt-2 max-h-72 space-y-2 overflow-auto text-xs">
@@ -109,10 +109,10 @@ function IssueList({
           key={`${item.file_type}-${item.row_number}-${index}`}
           className={
             item.severity === "error"
-              ? "text-rose-300"
+              ? "text-rose-600"
               : item.severity === "warning"
-                ? "text-amber-300"
-                : "text-parchment-400"
+                ? "text-amber-700"
+                : "text-darkgrey-500"
           }
         >
           <span className="font-medium">
@@ -123,7 +123,7 @@ function IssueList({
         </li>
       ))}
       {total > 100 && (
-        <li className="text-parchment-400">
+        <li className="text-darkgrey-500">
           Showing 100 of {total.toLocaleString("en-IN")} issues. The stored
           preview and row counts include every issue.
         </li>
@@ -146,7 +146,7 @@ function FileReportTable({
     <Card className="mt-4 overflow-hidden">
       <CardContent className="p-0">
         <table className="min-w-full text-left text-xs">
-          <thead className="bg-parchment-50/[0.04] text-[10px] uppercase tracking-[0.12em] text-parchment-500">
+          <thead className="bg-beige-200 text-[10px] uppercase tracking-[0.12em] text-darkgrey-600">
             <tr>
               <th className="px-3 py-2 font-semibold">File</th>
               <th className="px-3 py-2 text-right font-semibold">Rows read</th>
@@ -156,7 +156,7 @@ function FileReportTable({
               <th className="px-3 py-2 font-semibold">Reasons and warnings</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-warm-100/10 text-parchment-300">
+          <tbody className="divide-y divide-beige-200 text-darkgrey-600">
             {rows.map((report) => {
               const reasons = report.reasons
                 .map((reason) => `${reason.count.toLocaleString("en-IN")} ${reason.label}`)
@@ -177,7 +177,7 @@ function FileReportTable({
               return (
                 <tr key={report.file_type}>
                   <td className="px-3 py-2">
-                    <span className="font-medium text-parchment-200">{report.label}</span>
+                    <span className="font-medium text-darkgrey-700">{report.label}</span>
                     <span className="mt-1 block">
                       {report.supplied ? (
                         report.header_ok ? (
@@ -207,18 +207,18 @@ function FileReportTable({
                   <td className="px-3 py-2">
                     {report.message}
                     {reasons ? (
-                      <span className="mt-1 block text-parchment-400">
+                      <span className="mt-1 block text-darkgrey-500">
                         Skipped: {reasons}.
                       </span>
                     ) : null}
                     {retained ? (
-                      <span className="mt-1 block text-amber-300">
+                      <span className="mt-1 block text-amber-700">
                         Retained for review: {retained}. These are excluded from
                         calculations and shown as Not available.
                       </span>
                     ) : null}
                     {report.unmatched_rows ? (
-                      <span className="mt-1 block text-amber-300">
+                      <span className="mt-1 block text-amber-700">
                         {report.unmatched_rows.toLocaleString("en-IN")} row(s)
                         could not be matched to a client or folio.
                       </span>
@@ -268,7 +268,7 @@ export default function PreviewPanel({
   ];
 
   return (
-    <Card className="border-copper-400/25 bg-ink-800 p-5">
+    <Card className="border-purple-pastel-300 bg-beige-50 p-5">
       <CardHeader className="px-0 pb-0">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -284,9 +284,9 @@ export default function PreviewPanel({
         </div>
 
         <Card className="mt-4 p-3 text-sm" variant="muted">
-          <span className="font-medium text-parchment-200">Valuation date: </span>
-          <span className="text-parchment-300">{formatDate(preview.report_date)}</span>
-          <span className="ml-2 text-xs text-parchment-400">
+          <span className="font-medium text-darkgrey-700">Valuation date: </span>
+          <span className="text-darkgrey-600">{formatDate(preview.report_date)}</span>
+          <span className="ml-2 text-xs text-darkgrey-500">
             from the Portfolio Valuation report date
           </span>
         </Card>
@@ -297,20 +297,20 @@ export default function PreviewPanel({
             className={
               preview.export_run.status === "review"
                 ? "rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-3 text-xs text-amber-200"
-                : "panel-muted p-3 text-xs text-parchment-400"
+                : "panel-muted p-3 text-xs text-darkgrey-500"
             }
           >
-            <p className="font-semibold text-parchment-200">Export run check</p>
+            <p className="font-semibold text-darkgrey-700">Export run check</p>
             <p className="mt-1">{preview.export_run.message}</p>
           </div>
           <div
             className={
               matching.status === "review"
                 ? "rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-3 text-xs text-amber-200"
-                : "panel-muted p-3 text-xs text-parchment-400"
+                : "panel-muted p-3 text-xs text-darkgrey-500"
             }
           >
-            <p className="font-semibold text-parchment-200">Client matching</p>
+            <p className="font-semibold text-darkgrey-700">Client matching</p>
             <p className="mt-1">{matching.message}</p>
             <p className="mt-1">
               Folios {matching.folios.matched ?? 0}/{matching.folios.total} ·
@@ -329,7 +329,7 @@ export default function PreviewPanel({
               <p className="eyebrow">{label}</p>
               <p className="mt-1 text-xl font-semibold text-parchment-100">{imported}</p>
               {total !== null && (
-                <p className="mt-1 text-[11px] text-parchment-400">of {total} rows</p>
+                <p className="mt-1 text-[11px] text-darkgrey-500">of {total} rows</p>
               )}
             </Card>
           ))}
@@ -366,15 +366,15 @@ export default function PreviewPanel({
           </Card>
           <Card variant="muted" className="p-4">
             <CardTitle className="text-sm">What will be saved</CardTitle>
-            <ul className="mt-2 space-y-1 text-xs text-parchment-400">
+            <ul className="mt-2 space-y-1 text-xs text-darkgrey-500">
               {preview.warnings.map((warning, index) => (
                 <li key={`${warning}-${index}`}>• {warning}</li>
               ))}
             </ul>
             {preview.sample_folios.length > 0 && (
-              <div className="mt-3 border-t border-warm-100/15 pt-2">
+              <div className="mt-3 border-t border-beige-300 pt-2">
                 <p className="eyebrow">Sample folios</p>
-                <ul className="mt-1 space-y-1 text-xs text-parchment-400">
+                <ul className="mt-1 space-y-1 text-xs text-darkgrey-500">
                   {preview.sample_folios.slice(0, 5).map((folio, index) => (
                     <li key={`${folio.folio_number}-${index}`}>
                       {folio.folio_number} · {folio.scheme_name} ·{" "}
@@ -385,7 +385,7 @@ export default function PreviewPanel({
               </div>
             )}
             {counts.errors > 0 && (
-              <p className="mt-3 text-xs font-medium text-rose-300">
+              <p className="mt-3 text-xs font-medium text-rose-600">
                 {counts.errors.toLocaleString("en-IN")} blocking error(s) must be
                 fixed before confirming.
               </p>
@@ -420,9 +420,9 @@ export default function PreviewPanel({
           >
             Cancel
           </Button>
-          <span className="text-xs text-parchment-400">
+          <span className="text-xs text-darkgrey-500">
             Preview ID:{" "}
-            <span className="font-mono text-parchment-400">{preview.import_id.slice(0, 12)}…</span>
+            <span className="font-mono text-darkgrey-500">{preview.import_id.slice(0, 12)}…</span>
           </span>
         </div>
       </CardContent>

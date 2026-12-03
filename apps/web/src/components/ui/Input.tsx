@@ -36,11 +36,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-parchment-200 mb-1.5"
+            className="block text-sm font-medium text-darkgrey-600 mb-1.5"
           >
             {label}
             {required && (
-              <span className="text-rose-400 ml-1" aria-hidden="true">
+              <span className="text-rose-500 ml-1" aria-hidden="true">
                 *
               </span>
             )}
@@ -50,7 +50,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           { /* Leading icon */ }
           {leadingIcon && (
             <div
-              className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-parchment-400"
+              className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-darkgrey-400"
               aria-hidden="true"
             >
               {leadingIcon}
@@ -60,19 +60,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={clsx(
-              "w-full rounded-lg border bg-ink-900 text-parchment-100",
+              "w-full rounded-lg border bg-warmwhite-50 text-darkgrey-900",
               "transition-colors duration-150",
-              "placeholder:text-parchment-500",
+              "placeholder:text-darkgrey-400",
               "disabled:opacity-40 disabled:cursor-not-allowed",
-              "text-parchment-100",
               // Default state
-              "border-warm-100/15 bg-ink-900",
+              "border-beige-300 bg-warmwhite-50",
               // Hover
-              "hover:border-warm-100/25",
+              "hover:border-beige-400",
               // Focus
-              "focus:border-copper-400/55 focus:ring-2 focus:ring-copper-400/15 focus:outline-none",
+              "focus:border-steelblue-500 focus:ring-2 focus:ring-steelblue-500/20 focus:outline-none",
               // Error state
-              error && "border-rose-400/50 focus:border-rose-400 focus:ring-rose-400/15",
+              error && "border-rose-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20",
               // Padding adjustments for icons
               leadingIcon ? "pl-10" : "px-3",
               trailingIcon ? "pr-10" : "pr-3",
@@ -90,7 +89,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           { /* Trailing icon */ }
           {trailingIcon && !error && (
             <div
-              className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-parchment-400"
+              className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-darkgrey-400"
               aria-hidden="true"
             >
               {trailingIcon}
@@ -99,7 +98,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           { /* Error icon */ }
           {error && (
             <div
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-rose-400"
+              className="absolute inset-y-0 right-0 flex items-center pr-3 text-rose-500"
               aria-hidden="true"
             >
               <svg
@@ -122,7 +121,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {error && (
           <p
             id={errorId}
-            className="mt-1.5 text-xs text-rose-300 flex items-center gap-1"
+            className="mt-1.5 text-xs text-rose-600 flex items-center gap-1"
             role="alert"
           >
             <svg
@@ -143,7 +142,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
         { /* Hint text */ }
         {hint && !error && (
-          <p id={hintId} className="mt-1.5 text-xs text-parchment-400">
+          <p id={hintId} className="mt-1.5 text-xs text-darkgrey-400">
             {hint}
           </p>
         )}

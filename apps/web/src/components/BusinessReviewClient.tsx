@@ -30,7 +30,7 @@ function SummaryCard({
   label,
   value,
   note,
-  tone = "text-parchment-50",
+  tone = "text-darkgrey-900",
 }: {
   label: string;
   value: string | number;
@@ -43,7 +43,7 @@ function SummaryCard({
       <p className={`mt-1.5 text-2xl font-semibold tracking-tight ${tone}`}>
         {typeof value === "number" ? value.toLocaleString("en-IN") : value}
       </p>
-      <p className="mt-0.5 text-[10px] leading-4 text-parchment-400">{note}</p>
+      <p className="mt-0.5 text-[10px] leading-4 text-darkgrey-500">{note}</p>
     </Card>
   );
 }
@@ -160,7 +160,7 @@ export default function BusinessReviewClient() {
             <AppNav active="review" />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-parchment-50 sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-darkgrey-900 sm:text-3xl">
               Business Review
             </h1>
             <Badge tone="info" size="sm">
@@ -170,15 +170,15 @@ export default function BusinessReviewClient() {
               Actionable review
             </Badge>
           </div>
-          <p className="mt-2 max-w-3xl text-sm leading-5 text-parchment-400">
+          <p className="mt-2 max-w-3xl text-sm leading-5 text-darkgrey-500">
             A practical review of underperformers, data gaps, business
             concentration and review readiness. Everything is grouped from the
             existing local snapshot, folio calculations and benchmark comparison
             results; no new calculation or external fetch is added.
           </p>
         </div>
-        <Card className="p-3 text-xs text-parchment-400" variant="muted">
-          <p className="font-medium text-parchment-200">Milestone 5.1</p>
+        <Card className="p-3 text-xs text-darkgrey-500" variant="muted">
+          <p className="font-medium text-darkgrey-700">Milestone 5.1</p>
           <p className="mt-1">
             Underperformers · data quality · concentration · coverage
           </p>
@@ -186,7 +186,7 @@ export default function BusinessReviewClient() {
             Green = ahead · red = behind · amber = review · grey = unavailable
           </p>
           {data?.meta.valuation_date && (
-            <p className="mt-1 text-parchment-400">
+            <p className="mt-1 text-darkgrey-500">
               Valuation date: {formatDate(data.meta.valuation_date)}
             </p>
           )}
@@ -229,37 +229,37 @@ export default function BusinessReviewClient() {
                   ? "Folios behind their benchmark"
                   : `${formatCurrency(summary.underperforming_value)} current value in review`
               }
-              tone="text-rose-300"
+              tone="text-rose-600"
               value={summary.behind}
             />
             <SummaryCard
               label="Ahead"
               note="Folios ahead of benchmark"
-              tone="text-emerald-300"
+              tone="text-emerald-700"
               value={summary.ahead}
             />
             <SummaryCard
               label="Needs review"
               note="Mapping or comparison review"
-              tone="text-amber-300"
+              tone="text-amber-700"
               value={summary.needs_review}
             />
             <SummaryCard
               label="Not available"
               note="No usable comparison"
-              tone="text-parchment-300"
+              tone="text-darkgrey-600"
               value={summary.not_available}
             />
             <SummaryCard
               label="Data review"
               note={`${summary.data_quality_groups} group${summary.data_quality_groups === 1 ? "" : "s"} with items`}
-              tone="text-amber-300"
+              tone="text-amber-700"
               value={summary.data_quality_items}
             />
             <SummaryCard
               label="Comparable"
               note={`${summary.comparison_coverage.toFixed(1)}% coverage`}
-              tone="text-copper-300"
+              tone="text-steelblue-600"
               value={`${summary.comparisons_available} / ${summary.folios}`}
             />
           </div>
@@ -301,7 +301,7 @@ export default function BusinessReviewClient() {
                   <label className="block">
                     <span className="eyebrow">Minimum current value</span>
                     <div className="relative mt-1.5">
-                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-parchment-400">
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-darkgrey-400">
                         ₹
                       </span>
                       <Input
@@ -338,10 +338,10 @@ export default function BusinessReviewClient() {
               </CardHeader>
 
               <CardContent className="px-0 pt-3">
-                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-warm-100/10 pt-3 text-xs text-parchment-400">
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-beige-300 pt-3 text-xs text-darkgrey-500">
                   <span>{filterLine}</span>
-                  {loading && <span className="text-copper-300">Updating…</span>}
-                  <span className="text-parchment-600">·</span>
+                  {loading && <span className="text-steelblue-600">Updating…</span>}
+                  <span className="text-darkgrey-500">·</span>
                   <Button
                     variant="ghost"
                     size="xs"

@@ -114,7 +114,7 @@ export default function UploadPanel({
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <CardTitle className="text-base">Import the four InvestWell files</CardTitle>
-            <CardDescription className="mt-1">
+            <CardDescription className="mt-1 text-darkgrey-500">
               Select the Client Details, Folios, Portfolio Valuation and Transaction
               Statement exports from the same export run. XLSX and CSV are accepted.
               All four are required here because transaction data drives folio returns.
@@ -145,30 +145,30 @@ export default function UploadPanel({
               className="card-default p-4 transition-colors"
             >
               <div className="flex items-start gap-3">
-                <span className="flex-shrink-0 flex h-10 w-10 items-center justify-center rounded-lg bg-copper-400/10 text-copper-300">
+                <span className="flex-shrink-0 flex h-10 w-10 items-center justify-center rounded-lg bg-steelblue-50 text-steelblue-600">
                   {slot.icon}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <span className="block text-sm font-medium text-parchment-200">
-                    {slot.label} <span className="text-copper-300">*</span>
+                  <span className="block text-sm font-medium text-darkgrey-900">
+                    {slot.label} <span className="text-steelblue-600">*</span>
                   </span>
-                  <span className="mt-1 block text-xs text-parchment-400">{slot.hint}</span>
+                  <span className="mt-1 block text-xs text-darkgrey-500">{slot.hint}</span>
                 </div>
               </div>
               <input
-                className="mt-3 block w-full cursor-pointer rounded-lg border border-warm-100/15 bg-ink-900 px-3 py-2 text-sm text-parchment-300 file:mr-3 file:rounded-md file:border-0 file:bg-copper-500/15 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-copper-200 hover:file:bg-copper-500/25"
+                className="mt-3 block w-full cursor-pointer rounded-lg border border-beige-300 bg-warmwhite-50 px-3 py-2 text-sm text-darkgrey-900 file:mr-3 file:rounded-md file:border-0 file:bg-steelblue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-steelblue-700 hover:file:bg-steelblue-100"
                 type="file"
                 accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
                 onChange={(event) => setFile(slot.key, event.target.files?.[0] ?? null)}
               />
               <span
-                className="mt-2 block truncate text-xs text-parchment-400"
+                className="mt-2 block truncate text-xs text-darkgrey-500"
                 title={files[slot.key]?.name ?? slot.fileNameHint}
               >
                 {files[slot.key]?.name ?? slot.fileNameHint}
               </span>
               {files[slot.key] ? (
-                <span className="mt-1 block text-[11px] text-parchment-500">
+                <span className="mt-1 block text-[11px] text-darkgrey-500">
                   {formatFileSize(files[slot.key]!.size)}
                   {files[slot.key]!.size > 5 * 1024 * 1024
                     ? " · large file, processing may take longer"
@@ -176,7 +176,7 @@ export default function UploadPanel({
                 </span>
               ) : null}
               {fileErrors[slot.key] ? (
-                <span className="mt-2 block text-xs text-rose-300">
+                <span className="mt-2 block text-xs text-rose-600">
                   {fileErrors[slot.key]}
                 </span>
               ) : null}
@@ -215,7 +215,7 @@ export default function UploadPanel({
           >
             {busy ? "Processing files…" : "Preview import"}
           </Button>
-          <span className="text-xs text-parchment-400">
+          <span className="text-xs text-darkgrey-500">
             {totalSize > 0
               ? `${formatFileSize(totalSize)} selected · `
               : ""}
@@ -224,9 +224,9 @@ export default function UploadPanel({
           </span>
         </div>
 
-        <p className="px-4 mt-3 text-xs text-parchment-400">
+        <p className="px-4 mt-3 text-xs text-darkgrey-500">
           Local-only: only whitelisted, parsed values are written to the private{" "}
-          <code className="rounded bg-parchment-50/[0.06] px-1 py-0.5 text-parchment-300">
+          <code className="rounded bg-beige-200 px-1 py-0.5 text-darkgrey-600">
             data/local
           </code>{" "}
           folder. PAN, Aadhaar, contact, bank and KYC columns are ignored and never

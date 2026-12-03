@@ -39,14 +39,14 @@ function AccordionItem({
   const isOpen = isControlled ? open : internalOpen;
 
   return (
-    <div className={clsx("border border-warm-100/10 rounded-xl overflow-hidden", "bg-ink-800/95")}>
+    <div className={clsx("border border-beige-300 rounded-xl overflow-hidden", "bg-beige-50")}>
       <button
         type="button"
         className={clsx(
           "w-full flex items-center justify-between gap-3 px-4 py-3.5",
-          "text-left text-parchment-100 font-medium",
-          "hover:bg-copper-400/[0.02]",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-copper-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950",
+          "text-left text-darkgrey-900 font-medium",
+          "hover:bg-purple-pastel-50",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100",
           "disabled:opacity-40 disabled:cursor-not-allowed",
           "transition-colors duration-150",
         )}
@@ -59,7 +59,7 @@ function AccordionItem({
         <ChevronDown
           className={clsx(
             "h-5 w-5 flex-shrink-0 transition-transform duration-200",
-            "text-parchment-400",
+            "text-darkgrey-500",
             isOpen && "rotate-180",
           )}
           aria-hidden="true"
@@ -69,12 +69,12 @@ function AccordionItem({
         id={`accordion-content-${value}`}
         className={clsx(
           "overflow-hidden transition-all duration-200 ease-in-out",
-          "border-t border-warm-100/10",
+          "border-t border-beige-300",
           isOpen ? "max-h-96 opacity-100" : "max-h-0 opacity-0",
         )}
         style={{ maxHeight: isOpen ? "9999px" : "0", overflow: "hidden" }}
       >
-        <div className="px-4 pb-4 pt-2 text-parchment-300">{children}</div>
+        <div className="px-4 pb-4 pt-2 text-darkgrey-600">{children}</div>
       </div>
     </div>
   );

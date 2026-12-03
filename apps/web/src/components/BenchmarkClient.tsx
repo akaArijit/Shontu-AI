@@ -83,7 +83,7 @@ function DateList({
   limit?: number;
 }) {
   if (dates.length === 0) {
-    return <span className="text-parchment-400">{empty}</span>;
+    return <span className="text-darkgrey-500">{empty}</span>;
   }
   const visible = dates.slice(0, limit);
   return (
@@ -91,10 +91,10 @@ function DateList({
       {visible.map((item) => formatDate(item)).join(", ")}
       {dates.length > visible.length ? (
         <details className="mt-1">
-          <summary className="cursor-pointer text-copper-300">
+          <summary className="cursor-pointer text-steelblue-600">
             Show all {dates.length.toLocaleString("en-IN")} dates
           </summary>
-          <span className="mt-1 block max-h-40 overflow-auto leading-5 text-parchment-400">
+          <span className="mt-1 block max-h-40 overflow-auto leading-5 text-darkgrey-500">
             {dates.map((item) => formatDate(item)).join(", ")}
           </span>
         </details>
@@ -111,15 +111,15 @@ function CoverageSeriesCard({ item }: { item: BenchmarkCoverageSeries }) {
     <Card
       className={
         needsAttention
-          ? "border-amber-400/30 bg-amber-400/[0.05]"
-          : "border-warm-100/15 bg-parchment-50/[0.035]"
+          ? "border-amber-300 bg-amber-50"
+          : "border-beige-300 bg-beige-50"
       }
     >
       <CardContent className="p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="font-semibold text-parchment-100">{item.benchmark_name}</p>
-            <p className="mt-1 text-[11px] text-parchment-400">
+            <p className="font-semibold text-darkgrey-900">{item.benchmark_name}</p>
+            <p className="mt-1 text-[11px] text-darkgrey-500">
               {item.scheme_count.toLocaleString("en-IN")} scheme(s) &middot;{" "}
               {item.folio_count.toLocaleString("en-IN")} folio(s)
               {item.comparison_method
@@ -131,8 +131,8 @@ function CoverageSeriesCard({ item }: { item: BenchmarkCoverageSeries }) {
         </div>
         <dl className="mt-3 space-y-1 text-xs">
           <div className="flex gap-2">
-            <dt className="w-32 shrink-0 text-parchment-500">Required dates</dt>
-            <dd className="text-parchment-300">
+            <dt className="w-32 shrink-0 text-darkgrey-500">Required dates</dt>
+            <dd className="text-darkgrey-600">
               {item.required_date_count.toLocaleString("en-IN")}
               {item.available_date_count
                 ? ` &middot; ${item.available_date_count.toLocaleString("en-IN")} local dates`
@@ -140,12 +140,12 @@ function CoverageSeriesCard({ item }: { item: BenchmarkCoverageSeries }) {
             </dd>
           </div>
           <div className="flex gap-2">
-            <dt className="w-32 shrink-0 text-parchment-500">Valuation date</dt>
+            <dt className="w-32 shrink-0 text-darkgrey-500">Valuation date</dt>
             <dd
               className={
                 item.covers_valuation_date === false
-                  ? "font-medium text-rose-300"
-                  : "text-parchment-300"
+                  ? "font-medium text-rose-600"
+                  : "text-darkgrey-600"
               }
             >
               {item.covers_valuation_date === null
@@ -156,12 +156,12 @@ function CoverageSeriesCard({ item }: { item: BenchmarkCoverageSeries }) {
             </dd>
           </div>
           <div className="flex gap-2">
-            <dt className="w-32 shrink-0 text-parchment-500">First transaction</dt>
+            <dt className="w-32 shrink-0 text-darkgrey-500">First transaction</dt>
             <dd
               className={
                 item.covers_first_transaction === false
-                  ? "font-medium text-rose-300"
-                  : "text-parchment-300"
+                  ? "font-medium text-rose-600"
+                  : "text-darkgrey-600"
               }
             >
               {item.covers_first_transaction === null
@@ -172,8 +172,8 @@ function CoverageSeriesCard({ item }: { item: BenchmarkCoverageSeries }) {
             </dd>
           </div>
           <div className="flex gap-2">
-            <dt className="w-32 shrink-0 text-parchment-500">Missing dates</dt>
-            <dd className="min-w-0 text-parchment-300">
+            <dt className="w-32 shrink-0 text-darkgrey-500">Missing dates</dt>
+            <dd className="min-w-0 text-darkgrey-600">
               <DateList
                 dates={item.missing_dates}
                 empty={
@@ -186,7 +186,7 @@ function CoverageSeriesCard({ item }: { item: BenchmarkCoverageSeries }) {
           </div>
           {item.needs_review_count > 0 ? (
             <div className="flex gap-2">
-              <dt className="w-32 shrink-0 text-parchment-500">Needs review</dt>
+              <dt className="w-32 shrink-0 text-darkgrey-500">Needs review</dt>
               <dd className="text-amber-300">
                 {item.needs_review_count} mapped scheme(s) still need review
               </dd>
@@ -216,20 +216,20 @@ function SummaryCard({
       onClick={onClick}
       className={`card-default relative overflow-hidden p-4 transition-colors ${
         onClick
-          ? "cursor-pointer hover:border-copper-400/30 hover:bg-parchment-50/10"
+          ? "cursor-pointer hover:border-purple-pastel-300 hover:bg-purple-pastel-50"
           : ""
       }`}
       aria-pressed={onClick ? false : undefined}
     >
       <span
         aria-hidden
-        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-copper-400/60 via-copper-400/10 to-transparent"
+        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-purple-pastel-400/60 via-purple-pastel-100 to-transparent"
       />
       <p className="eyebrow">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tracking-tight text-parchment-50">
+      <p className="mt-2 text-2xl font-semibold tracking-tight text-darkgrey-900">
         {typeof value === "number" ? value.toLocaleString("en-IN") : value}
       </p>
-      {note && <p className="mt-1 text-[11px] text-parchment-400">{note}</p>}
+      {note && <p className="mt-1 text-[11px] text-darkgrey-500">{note}</p>}
     </Tag>
   );
 }
@@ -257,11 +257,11 @@ function confidenceBadgeClass(confidence: string): string {
   const base = "ml-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium";
   switch (confidence) {
     case "high":
-      return base + " bg-emerald-400/20 text-emerald-300";
+      return base + " bg-emerald-100 text-emerald-700";
     case "medium":
       return base + " bg-amber-400/20 text-amber-300";
     default:
-      return base + " bg-rose-400/20 text-rose-300";
+      return base + " bg-rose-100 text-rose-700";
   }
 }
 
@@ -322,29 +322,29 @@ function MappingRow({
   return (
     <tr
       className={`align-top transition-colors ${
-        selected ? "bg-copper-500/[0.07]" : "hover:bg-parchment-50/[0.035]"
+        selected ? "bg-purple-pastel-50" : "hover:bg-purple-pastel-50"
       }`}
     >
       <td className="w-10 px-3 py-3">
         <input
           aria-label={`Select ${item.scheme_name}`}
           checked={selected}
-          className="h-4 w-4 cursor-pointer accent-copper-500"
+          className="h-4 w-4 cursor-pointer accent-steelblue-500"
           onChange={() => onToggleSelected(item.scheme_id)}
           type="checkbox"
         />
       </td>
       <td className="max-w-[330px] px-4 py-4">
-        <p className="font-medium text-parchment-100">{item.scheme_name}</p>
-        <p className="mt-1 break-words font-mono text-[11px] leading-5 text-parchment-400">
+        <p className="font-medium text-darkgrey-900">{item.scheme_name}</p>
+        <p className="mt-1 break-words font-mono text-[11px] leading-5 text-darkgrey-500">
           {item.normalized_scheme_name}
         </p>
       </td>
       <td className="px-4 py-4 text-right">
-        <p className="tabular-nums text-sm text-parchment-200">
+        <p className="tabular-nums text-sm text-darkgrey-700">
           {item.folio_count.toLocaleString("en-IN")}
         </p>
-        <p className="text-[10px] uppercase tracking-[0.1em] text-parchment-500">
+        <p className="text-[10px] uppercase tracking-[0.1em] text-darkgrey-500">
           {item.folio_count === 1 ? "folio" : "folios"}
         </p>
       </td>
@@ -358,7 +358,7 @@ function MappingRow({
           />
         ) : (
           <div className="flex items-center gap-2">
-            <p className="text-sm text-parchment-100">{item.benchmark_name || "&mdash;"}</p>
+            <p className="text-sm text-darkgrey-900">{item.benchmark_name || "&mdash;"}</p>
             {item.suggested_benchmark && item.review_status !== "reviewed" && (
               <Button
                 variant="secondary"
@@ -475,29 +475,29 @@ function UnmappedMappingRow({
   return (
     <tr
       className={`align-top transition-colors ${
-        selected ? "bg-copper-500/[0.07]" : "hover:bg-parchment-50/[0.035]"
+        selected ? "bg-purple-pastel-50" : "hover:bg-purple-pastel-50"
       }`}
     >
       <td className="w-10 px-3 py-3">
         <input
           aria-label={`Select ${item.scheme_name} for bulk mapping`}
           checked={selected}
-          className="h-4 w-4 cursor-pointer accent-copper-500"
+          className="h-4 w-4 cursor-pointer accent-steelblue-500"
           onChange={onToggleSelected}
           type="checkbox"
         />
       </td>
       <td className="max-w-[330px] px-4 py-4">
-        <p className="font-medium text-parchment-100">{item.scheme_name}</p>
-        <p className="mt-1 break-words font-mono text-[11px] leading-5 text-parchment-400">
+        <p className="font-medium text-darkgrey-900">{item.scheme_name}</p>
+        <p className="mt-1 break-words font-mono text-[11px] leading-5 text-darkgrey-500">
           {item.normalized_scheme_name}
         </p>
       </td>
       <td className="px-4 py-4 text-right">
-        <p className="tabular-nums text-sm text-parchment-200">
+        <p className="tabular-nums text-sm text-darkgrey-700">
           {item.folio_count.toLocaleString("en-IN")}
         </p>
-        <p className="text-[10px] uppercase tracking-[0.1em] text-parchment-500">
+        <p className="text-[10px] uppercase tracking-[0.1em] text-darkgrey-500">
           {item.folio_count === 1 ? "folio" : "folios"}
         </p>
       </td>
@@ -511,11 +511,11 @@ function UnmappedMappingRow({
           />
         ) : (
           <div className="flex items-center gap-2">
-            <p className="text-sm text-parchment-100">
+            <p className="text-sm text-darkgrey-900">
               {item.suggested_benchmark ? (
                 <span className="font-medium text-amber-300">{item.suggested_benchmark}</span>
               ) : (
-                <span className="text-parchment-400">&mdash;</span>
+                <span className="text-darkgrey-500">&mdash;</span>
               )}
             </p>
             {!isEditing && (
@@ -1004,14 +1004,14 @@ export default function BenchmarkClient() {
           <AppNav active="benchmarks" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-parchment-50 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-darkgrey-900 sm:text-3xl">
             Benchmark Mapping & Data
           </h1>
           <Badge tone="info" size="sm">
             Local only
           </Badge>
         </div>
-        <p className="mt-2 max-w-4xl text-sm text-parchment-400">
+        <p className="mt-2 max-w-4xl text-sm text-darkgrey-500">
           Review each scheme&apos;s benchmark. Automatic suggestions stay amber until
           you approve them. Nothing is fetched from the internet, and missing dates
           are never filled.
@@ -1025,7 +1025,7 @@ export default function BenchmarkClient() {
         />
       )}
       {notice && (
-        <div className="mb-4 rounded-xl border border-copper-400/30 bg-copper-500/10 px-4 py-3 text-sm text-copper-200 animate-slide-up">
+        <div className="mb-4 rounded-xl border border-steelblue-300 bg-steelblue-50 px-4 py-3 text-sm text-steelblue-800 animate-slide-up">
           {notice}
         </div>
       )}
@@ -1087,12 +1087,12 @@ export default function BenchmarkClient() {
           </section>
 
           <section id="mapped-schemes" className="panel overflow-hidden">
-            <div className="flex flex-col gap-3 border-b border-warm-100/15 px-5 py-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col gap-3 border-b border-beige-300 px-5 py-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-parchment-100">
+                <h2 className="text-base font-semibold text-darkgrey-900">
                   A. Mapped Schemes & Folios
                 </h2>
-                <p className="mt-1 text-xs text-parchment-400">
+                <p className="mt-1 text-xs text-darkgrey-500">
                   Schemes and folios with a benchmark mapping. Review or change existing mappings.
                   {mappedMappings.length} mapped scheme(s) &middot;{" "}
                   {mappedMappings.reduce((sum, item) => sum + item.folio_count, 0).toLocaleString("en-IN")} folio(s) mapped
@@ -1134,25 +1134,25 @@ export default function BenchmarkClient() {
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-3 border-b border-warm-100/15 px-5 py-3 text-xs text-parchment-400">
+                <div className="flex flex-wrap items-center gap-3 border-b border-beige-300 px-5 py-3 text-xs text-darkgrey-500">
                   <span>
                     Showing {filteredMappedMappings.length} of {mappedMappings.length}{" "}
                     mapped schemes
                   </span>
-                  <span className="text-parchment-600">&middot;</span>
+                  <span className="text-darkgrey-500">&middot;</span>
                   <span>{mappingSummary.reviewed} reviewed</span>
-                  <span className="text-parchment-600">&middot;</span>
+                  <span className="text-darkgrey-500">&middot;</span>
                   <span>
                     {mappingSummary.needs_review}{" "}
                     {mappingSummary.needs_review === 1 ? "needs" : "need"} review
                   </span>
                 </div>
-                <div className="flex flex-col gap-3 border-b border-warm-100/15 bg-ink-900/40 px-5 py-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-parchment-300">
-                    <span className="font-semibold text-parchment-100">
+                <div className="flex flex-col gap-3 border-b border-beige-300 bg-beige-200 px-5 py-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-darkgrey-600">
+                    <span className="font-semibold text-darkgrey-900">
                       {selectedSchemeIds.size.toLocaleString("en-IN")} selected
                     </span>
-                    <span className="text-parchment-500">
+                    <span className="text-darkgrey-500">
                       &middot; {selectedFolios.toLocaleString("en-IN")} folios affected
                     </span>
                     <Button
@@ -1232,13 +1232,13 @@ export default function BenchmarkClient() {
                 </div>
                 <div className="overflow-x-auto max-h-[45vh]">
                   <table className="w-full min-w-[1380px] border-collapse text-left text-sm">
-                    <thead className="bg-ink-900/80 text-[11px] uppercase tracking-[0.14em] text-parchment-400">
+                    <thead className="bg-beige-200 text-[11px] uppercase tracking-[0.14em] text-darkgrey-500">
                       <tr>
                         <th className="w-10 px-3 py-3">
                           <input
                             aria-label="Select all filtered schemes"
                             checked={allVisibleSelected}
-                            className="h-4 w-4 cursor-pointer accent-copper-500"
+                            className="h-4 w-4 cursor-pointer accent-steelblue-500"
                             disabled={visibleSchemeIds.length === 0}
                             onChange={(event) =>
                               setSelectedSchemeIds((current) =>
@@ -1259,7 +1259,7 @@ export default function BenchmarkClient() {
                         <th className="px-4 py-3 text-right font-semibold">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-warm-100/10">
+                    <tbody className="divide-y divide-beige-200">
                       {filteredMappedMappings.map((item) => (
                         <MappingRow
                           busy={busy}
@@ -1274,7 +1274,7 @@ export default function BenchmarkClient() {
                     </tbody>
                   </table>
                   {filteredMappedMappings.length === 0 && (
-                    <p className="px-5 py-8 text-center text-sm text-parchment-400">
+                    <p className="px-5 py-8 text-center text-sm text-darkgrey-500">
                       No mapped schemes match the current filter.
                     </p>
                   )}
@@ -1284,18 +1284,18 @@ export default function BenchmarkClient() {
           </section>
 
           <section id="unmapped-schemes" className="panel overflow-hidden">
-            <div className="border-b border-warm-100/15 px-5 py-4">
-              <h2 className="text-base font-semibold text-parchment-100">
+            <div className="border-b border-beige-300 px-5 py-4">
+              <h2 className="text-base font-semibold text-darkgrey-900">
                 B. Unmapped Schemes & Folios
               </h2>
-              <p className="mt-1 max-w-4xl text-xs text-parchment-400">
+              <p className="mt-1 max-w-4xl text-xs text-darkgrey-500">
                 These schemes and folios still need a benchmark mapping. Search for a scheme, then select a benchmark
                 and save directly from the row &mdash; the scheme will immediately move to Section A.
               </p>
             </div>
-            <div className="border-b border-warm-100/15 px-5 py-3">
+            <div className="border-b border-beige-300 px-5 py-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-3 text-xs text-parchment-400">
+                <div className="flex flex-wrap items-center gap-3 text-xs text-darkgrey-500">
                   <span>
                     {filteredUnmappedMappings.length} unmapped scheme(s) &middot;{" "}
                     {filteredUnmappedMappings.reduce((sum, item) => sum + item.folio_count, 0).toLocaleString("en-IN")} folios need mapping
@@ -1315,7 +1315,7 @@ export default function BenchmarkClient() {
                 </Button>
               </div>
             </div>
-            <div className="border-b border-warm-100/15 px-5 py-3">
+            <div className="border-b border-beige-300 px-5 py-3">
               <SearchableSelect
                 label="Benchmark for bulk mapping"
                 options={mappings?.available_benchmarks ?? []}
@@ -1324,7 +1324,7 @@ export default function BenchmarkClient() {
                 placeholder="Benchmark for selected schemes…"
               />
             </div>
-            <div className="border-b border-warm-100/15 px-5 py-3">
+            <div className="border-b border-beige-300 px-5 py-3">
               <Input
                 aria-label="Search unmapped schemes"
                 placeholder="Search scheme, code or suggested benchmark"
@@ -1333,13 +1333,13 @@ export default function BenchmarkClient() {
                 onChange={(event) => setUnmappedSearchQuery(event.target.value)}
               />
             </div>
-            <div className="border-b border-warm-100/15 px-5 py-3">
-              <div className="flex flex-wrap items-center gap-3 text-xs text-parchment-400">
+            <div className="border-b border-beige-300 px-5 py-3">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-darkgrey-500">
                 <span>
                   {filteredUnmappedMappings.length} scheme(s) &middot;{" "}
                   {filteredUnmappedMappings.reduce((sum, item) => sum + item.folio_count, 0).toLocaleString("en-IN")} folios
                 </span>
-                <span className="text-parchment-600">&middot;</span>
+                <span className="text-darkgrey-500">&middot;</span>
                 <span>
                   {unmappedSelected.size.toLocaleString("en-IN")} selected
                 </span>
@@ -1367,13 +1367,13 @@ export default function BenchmarkClient() {
             </div>
             <div className="overflow-x-auto max-h-[45vh]">
               <table className="w-full min-w-[1380px] border-collapse text-left text-sm">
-                <thead className="bg-ink-900/80 text-[11px] uppercase tracking-[0.14em] text-parchment-400">
+                <thead className="bg-beige-200 text-[11px] uppercase tracking-[0.14em] text-darkgrey-500">
                   <tr>
                     <th className="w-10 px-3 py-3">
                       <input
                         aria-label="Select all filtered unmapped schemes"
                         checked={unmappedAllSelected}
-                        className="h-4 w-4 cursor-pointer accent-copper-500"
+                        className="h-4 w-4 cursor-pointer accent-steelblue-500"
                         disabled={filteredUnmappedMappings.length === 0}
                         onChange={(event) =>
                           setUnmappedSelected((current) =>
@@ -1393,7 +1393,7 @@ export default function BenchmarkClient() {
                     <th className="px-4 py-3 text-right font-semibold">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-warm-100/10">
+                <tbody className="divide-y divide-beige-200">
                   {filteredUnmappedMappings.map((item) => (
                     <UnmappedMappingRow
                       busy={busy}
@@ -1417,7 +1417,7 @@ export default function BenchmarkClient() {
                 </tbody>
               </table>
               {filteredUnmappedMappings.length === 0 && (
-                <p className="px-5 py-8 text-center text-sm text-parchment-400">
+                <p className="px-5 py-8 text-center text-sm text-darkgrey-500">
                   No unmapped schemes match the current filter.
                 </p>
               )}
@@ -1425,12 +1425,12 @@ export default function BenchmarkClient() {
           </section>
 
           <section id="refresh-tri" className="panel overflow-hidden">
-            <div className="flex flex-col gap-3 border-b border-warm-100/15 px-5 py-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col gap-3 border-b border-beige-300 px-5 py-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-parchment-100">
+                <h2 className="text-base font-semibold text-darkgrey-900">
                   3. Refresh TRI Data from NSE
                 </h2>
-                <p className="mt-1 max-w-4xl text-xs text-parchment-400">
+                <p className="mt-1 max-w-4xl text-xs text-darkgrey-500">
                   Download the latest TRI levels from NSE for all configured benchmarks. Existing levels are skipped by
                   default. Re-importing the same date range will update levels with the latest data.
                 </p>

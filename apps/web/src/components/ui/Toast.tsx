@@ -18,10 +18,10 @@ interface ToastProps {
 }
 
 const typeStyles = {
-  success: "border-emerald-400/30 bg-emerald-400/[0.06] text-emerald-200",
-  error: "border-rose-400/30 bg-rose-500/[0.06] text-rose-200",
-  warning: "border-amber-400/30 bg-amber-400/[0.06] text-amber-200",
-  info: "border-copper-400/30 bg-copper-400/[0.06] text-copper-200",
+  success: "border-emerald-300 bg-emerald-50 text-emerald-800",
+  error: "border-rose-300 bg-rose-50 text-rose-800",
+  warning: "border-amber-300 bg-amber-50 text-amber-800",
+  info: "border-steelblue-300 bg-steelblue-50 text-steelblue-800",
 };
 
 const icons = {
@@ -97,7 +97,7 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => 
       </div>
       <button
         type="button"
-        className="flex-shrink-0 ml-3 p-1 rounded-lg text-parchment-400 hover:text-parchment-200 hover:bg-parchment-50/[0.06] transition-colors"
+        className="flex-shrink-0 ml-3 p-1 rounded-lg text-darkgrey-400 hover:text-darkgrey-600 hover:bg-beige-200 transition-colors"
         onClick={() => onClose(toast.id)}
         aria-label="Dismiss"
       >

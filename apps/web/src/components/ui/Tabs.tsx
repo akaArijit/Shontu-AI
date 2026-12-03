@@ -32,8 +32,8 @@ export function Tabs({
       <div
         className={clsx(
           "flex gap-1",
-          variant === "pills" && "bg-parchment-50/[0.03] rounded-xl p-1",
-          variant === "underline" && "border-b border-warm-100/15",
+          variant === "pills" && "bg-beige-200 rounded-xl p-1",
+          variant === "underline" && "border-b border-beige-300",
           fullWidth && "w-full",
         )}
         role="tablist"
@@ -48,21 +48,21 @@ export function Tabs({
             onClick={() => !tab.disabled && onChange(tab.value)}
             className={clsx(
               "relative px-4 py-2 text-sm font-medium transition-colors duration-150",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-copper-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100",
               "disabled:opacity-40 disabled:cursor-not-allowed",
               tab.disabled
-                ? "text-parchment-400 cursor-not-allowed"
+                ? "text-darkgrey-400 cursor-not-allowed"
                 : activeTab === tab.value
                 ? variant === "pills"
-                  ? "bg-copper-400/10 text-copper-300"
+                  ? "bg-purple-pastel-400 text-darkgrey-900"
                   : variant === "underline"
-                  ? "text-copper-300 border-b-2 border-copper-400"
-                  : "text-copper-300"
-                : "text-parchment-400 hover:text-parchment-200",
+                  ? "text-steelblue-600 border-b-2 border-steelblue-500"
+                  : "text-steelblue-600"
+                : "text-darkgrey-600 hover:text-darkgrey-900",
               variant === "pills" &&
-                "rounded-lg px-3 py-1.5 hover:bg-parchment-50/[0.045]",
+                "rounded-lg px-3 py-1.5 hover:bg-purple-pastel-100",
               variant === "underline" &&
-                "pb-3 border-b-2 border-transparent hover:border-copper-400/40",
+                "pb-3 border-b-2 border-transparent hover:border-steelblue-400/40",
             )}
             disabled={tab.disabled}
           >

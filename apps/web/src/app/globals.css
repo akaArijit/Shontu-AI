@@ -12,10 +12,7 @@ body {
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased text-body;
-  background-image:
-    radial-gradient(800px 400px at 8% -10%, rgba(30, 58, 95, 0.08), transparent 60%),
-    radial-gradient(600px 400px at 95% 5%, rgba(245, 158, 11, 0.06), transparent 55%);
+  @apply bg-beige-100 text-darkgrey-900 antialiased text-body;
   font-family:
     "Inter",
     "Segoe UI Variable",
@@ -34,11 +31,11 @@ body {
 }
 
 ::selection {
-  @apply bg-navy-500/35 text-white;
+  @apply bg-purple-pastel-400/35 text-darkgrey-900;
 }
 
 * {
-  scrollbar-color: #94a3b8 #f1f5f9;
+  scrollbar-color: #ABA096 #F5F0EB;
 }
 
 *::-webkit-scrollbar {
@@ -47,38 +44,38 @@ body {
 }
 
 *::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #F5F0EB;
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #94a3b8;
-  border: 2px solid #f1f5f9;
+  background: #ABA096;
+  border: 2px solid #F5F0EB;
   border-radius: 999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: #92857A;
 }
 
 @layer base {
   input,
   select,
   textarea {
-    @apply bg-white text-slate-900;
+    @apply bg-warmwhite-50 text-darkgrey-900;
     color-scheme: light;
   }
 
   select option {
-    background-color: #ffffff;
-    color: #0f172a;
+    background-color: #F2ECE7;
+    color: #323232;
   }
 
   ::placeholder {
-    @apply text-slate-400;
+    @apply text-darkgrey-400;
   }
 
   :focus-visible {
-    outline: 2px solid rgba(37, 79, 124, 0.72);
+    outline: 2px solid rgba(107, 114, 176, 0.72);
     outline-offset: 2px;
   }
 
@@ -87,69 +84,69 @@ body {
   }
 
   svg [role="button"]:focus-visible {
-    filter: drop-shadow(0 0 3px rgba(37, 79, 124, 0.9));
+    filter: drop-shadow(0 0 3px rgba(107, 114, 176, 0.9));
   }
 }
 
 @layer components {
   .panel {
-    @apply rounded-2xl border border-slate-200 bg-white shadow-card transition-colors;
+    @apply rounded-2xl border border-beige-300 bg-beige-50 shadow-card transition-colors;
   }
 
   .panel-muted {
-    @apply rounded-xl border border-slate-200 bg-slate-50;
+    @apply rounded-xl border border-beige-300 bg-beige-100;
   }
 
   .panel-inset {
-    @apply rounded-xl border border-slate-200 bg-slate-100/80;
+    @apply rounded-xl border border-beige-300 bg-beige-100/80;
   }
 
   .glass-panel {
-    @apply rounded-2xl border border-slate-200/50 bg-white/70 shadow-card backdrop-blur-sm;
+    @apply rounded-2xl border border-beige-300/50 bg-beige-50/70 shadow-card backdrop-blur-sm;
   }
 
   .glass-panel-strong {
-    @apply rounded-2xl border border-slate-200 bg-white/85 shadow-card backdrop-blur-md;
+    @apply rounded-2xl border border-beige-300 bg-beige-50/85 shadow-card backdrop-blur-md;
   }
 
   .glass-nav {
-    @apply rounded-full border border-slate-200/50 bg-white/55 backdrop-blur-sm;
+    @apply rounded-full border border-beige-300/50 bg-beige-50/55 backdrop-blur-sm;
   }
 
   .glass-dialog {
-    @apply rounded-2xl border border-slate-200 bg-white/85 shadow-card backdrop-blur-md;
+    @apply rounded-2xl border border-beige-300 bg-beige-50/85 shadow-card backdrop-blur-md;
   }
 
   .glass-inspector {
-    @apply rounded-2xl border border-slate-200/50 bg-white/[0.72] shadow-card backdrop-blur-sm;
+    @apply rounded-2xl border border-beige-300/50 bg-beige-50/[0.72] shadow-card backdrop-blur-sm;
   }
 
   .eyebrow {
-    @apply text-[11px] font-medium uppercase tracking-[0.1em] text-slate-500;
+    @apply text-[11px] font-medium uppercase tracking-[0.1em] text-darkgrey-500;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white bg-navy-700 hover:bg-navy-600 active:bg-navy-800 shadow-sm transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-beige-100 bg-darkgrey-900 hover:bg-purple-pastel-400 hover:text-darkgrey-900 active:bg-purple-pastel-500 active:text-darkgrey-900 shadow-sm transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-navy-700 border border-slate-200 bg-white hover:border-navy-300 hover:bg-slate-50 active:bg-slate-100 transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-darkgrey-900 bg-steelblue-400 hover:bg-steelblue-500 active:bg-steelblue-600 transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-navy-700 hover:bg-slate-100 active:bg-slate-200 transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-darkgrey-900 hover:bg-purple-pastel-100 active:bg-purple-pastel-200 transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white bg-rose-500 hover:bg-rose-600 active:bg-rose-700 transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-beige-100 bg-rose-500 hover:bg-rose-600 active:bg-rose-700 transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100;
   }
 
   .btn-ghost-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 active:bg-rose-100 transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 active:bg-rose-100 transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100;
   }
 
   .input-field {
-    @apply w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 tabular-nums transition-colors duration-150 border-slate-200 hover:border-slate-300 focus:border-navy-500 focus:ring-2 focus:ring-navy-500/20 focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed;
+    @apply w-full rounded-lg border bg-warmwhite-50 px-3 py-2.5 text-sm font-medium text-darkgrey-900 placeholder:text-darkgrey-400 tabular-nums transition-colors duration-150 border-beige-300 hover:border-beige-400 focus:border-steelblue-500 focus:ring-2 focus:ring-steelblue-500/20 focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed;
   }
 
   .input-field-error {
@@ -157,11 +154,11 @@ body {
   }
 
   .label {
-    @apply block text-sm font-medium text-slate-600 mb-1.5;
+    @apply block text-sm font-medium text-darkgrey-600 mb-1.5;
   }
 
   .hint {
-    @apply mt-1.5 text-xs text-slate-400;
+    @apply mt-1.5 text-xs text-darkgrey-400;
   }
 
   .error-text {
@@ -185,15 +182,15 @@ body {
   }
 
   .badge-neutral {
-    @apply bg-slate-100 text-slate-600 ring-slate-200;
+    @apply bg-beige-200 text-darkgrey-600 ring-beige-300;
   }
 
   .badge-info {
-    @apply bg-navy-50 text-navy-700 ring-navy-200;
+    @apply bg-steelblue-50 text-steelblue-700 ring-steelblue-200;
   }
 
   .table-container {
-    @apply overflow-x-auto rounded-2xl border border-slate-200;
+    @apply overflow-x-auto rounded-2xl border border-beige-300;
   }
 
   .table {
@@ -201,7 +198,7 @@ body {
   }
 
   .table-header {
-    @apply border-y border-slate-200 bg-slate-50 text-[11px] uppercase tracking-[0.14em] text-slate-500;
+    @apply border-y border-beige-300 bg-purple-pastel-400/35 text-[11px] uppercase tracking-[0.14em] text-darkgrey-900 font-semibold;
   }
 
   .table-header-cell {
@@ -209,11 +206,11 @@ body {
   }
 
   .table-body {
-    @apply divide-y divide-slate-100 text-slate-700;
+    @apply divide-y divide-beige-200 text-darkgrey-700;
   }
 
   .table-row {
-    @apply align-top transition-colors duration-150 hover:bg-navy-50;
+    @apply align-top transition-colors duration-150 hover:bg-purple-pastel-50;
   }
 
   .table-cell {
@@ -221,7 +218,7 @@ body {
   }
 
   .focus-ring {
-    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white;
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100;
   }
 
   /* Page layout */
@@ -234,24 +231,42 @@ body {
   }
 
   .section-title {
-    @apply text-xl font-semibold text-slate-900;
+    @apply text-xl font-semibold text-darkgrey-900 relative pl-4;
+  }
+
+  .section-title::before {
+    content: "";
+    @apply absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-steelblue-400 rounded-full;
   }
 
   .section-description {
-    @apply text-sm text-slate-500 mt-1;
+    @apply text-sm text-darkgrey-500 mt-1;
   }
 
   /* Card helpers */
   .card-default {
-    @apply rounded-2xl border border-slate-200 bg-white shadow-card transition-colors duration-150 hover:border-navy-300 hover:bg-slate-50;
+    @apply rounded-2xl border border-beige-300 bg-beige-50 shadow-card transition-colors duration-150 hover:border-purple-pastel-300 hover:bg-beige-100;
   }
 
   .card-muted {
-    @apply rounded-xl border border-slate-200 bg-slate-50;
+    @apply rounded-xl border border-beige-300 bg-beige-100;
   }
 
   .card-glass {
-    @apply rounded-2xl border border-slate-200/50 bg-white/70 shadow-card backdrop-blur-sm;
+    @apply rounded-2xl border border-beige-300/50 bg-beige-50/70 shadow-card backdrop-blur-sm;
+  }
+
+  /* Header/Navigation */
+  .header-nav {
+    @apply bg-darkgrey-900 text-beige-100;
+  }
+
+  .header-nav-item {
+    @apply px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-150 hover:bg-purple-pastel-400 hover:text-darkgrey-900;
+  }
+
+  .header-nav-item-active {
+    @apply bg-purple-pastel-400 text-darkgrey-900 font-semibold;
   }
 }
 
@@ -291,13 +306,13 @@ body {
   }
 
   .scrollbar-thin::-webkit-scrollbar-track {
-    background: #f1f5f9;
+    background: #F5F0EB;
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: #94a3b8;
+    background-color: #ABA096;
     border-radius: 9999px;
-    border: 2px solid #f1f5f9;
+    border: 2px solid #F5F0EB;
   }
 }
 

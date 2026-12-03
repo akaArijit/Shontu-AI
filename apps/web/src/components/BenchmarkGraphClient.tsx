@@ -59,7 +59,7 @@ function MetricCard({
   label,
   value,
   note,
-  tone = "text-parchment-100",
+  tone = "text-darkgrey-900",
   onClick,
   active = false,
   badge,
@@ -78,14 +78,14 @@ function MetricCard({
       onClick={onClick}
       className={`card-default relative overflow-hidden p-4 transition-colors ${
         onClick
-          ? "cursor-pointer hover:border-copper-400/30 hover:bg-parchment-50/10"
+          ? "cursor-pointer hover:border-purple-pastel-300 hover:bg-purple-pastel-50"
           : ""
-      } ${active ? "ring-2 ring-copper-400/50" : ""}`}
+      } ${active ? "ring-2 ring-purple-pastel-400/50" : ""}`}
       aria-pressed={active}
     >
       <span
         aria-hidden
-        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-copper-400/45 via-copper-400/10 to-transparent"
+        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-purple-pastel-400/45 via-purple-pastel-100 to-transparent"
       />
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -93,7 +93,7 @@ function MetricCard({
           <p className={`mt-1.5 text-2xl font-semibold tracking-tight ${tone}`}>
             {typeof value === "number" ? value.toLocaleString("en-IN") : value}
           </p>
-          {note && <p className="mt-0.5 text-[10px] text-parchment-400">{note}</p>}
+          {note && <p className="mt-0.5 text-[10px] text-darkgrey-500">{note}</p>}
         </div>
         {badge && <div className="flex-shrink-0 mt-1">{badge}</div>}
       </div>
@@ -103,7 +103,7 @@ function MetricCard({
 
 function LegendDot({ className, label }: { className: string; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] text-parchment-400">
+    <span className="inline-flex items-center gap-1.5 text-[11px] text-darkgrey-500">
       <span className={`h-2.5 w-2.5 rounded-full ${className}`} />
       {label}
     </span>
@@ -351,7 +351,7 @@ export default function BenchmarkGraphClient() {
           <AppNav active="graph" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-parchment-50 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-darkgrey-900 sm:text-3xl">
             Benchmark Cluster Graph
           </h1>
           <Badge tone="info" size="sm">
@@ -363,7 +363,7 @@ export default function BenchmarkGraphClient() {
             </Badge>
           )}
         </div>
-        <p className="mt-2 max-w-3xl text-sm leading-5 text-parchment-400">
+        <p className="mt-2 max-w-3xl text-sm leading-5 text-darkgrey-500">
           A clustered view of every locally mapped benchmark and its folios.
           Client names stay primary, scheme names appear as you zoom, and node
           colours use the existing benchmark comparison results.
@@ -435,7 +435,7 @@ export default function BenchmarkGraphClient() {
                             ? "text-amber-300"
                             : option.value === "unmapped"
                               ? "text-rose-300"
-                              : "text-parchment-100"
+                              : "text-darkgrey-900"
               }
               onClick={() =>
                 setPerformanceFilter(
@@ -469,7 +469,7 @@ export default function BenchmarkGraphClient() {
                   {searchActive && (
                     <button
                       type="button"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-parchment-400 hover:text-parchment-200"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-darkgrey-500 hover:text-parchment-200"
                       onClick={() => setQuery("")}
                     >
                       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -500,7 +500,7 @@ export default function BenchmarkGraphClient() {
               </label>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-warm-100/10 pt-3 text-xs text-parchment-400">
+            <div className="flex flex-wrap items-center gap-2 border-t border-warm-100/10 pt-3 text-xs text-darkgrey-500">
               <span>
                 Showing{" "}
                 <strong className="font-medium text-parchment-200">
@@ -514,7 +514,7 @@ export default function BenchmarkGraphClient() {
               </span>
               {searchActive && (
                 <>
-                  <span className="text-parchment-500">·</span>
+                  <span className="text-darkgrey-9000">·</span>
                   <span>
                     {matchCount > 0
                       ? `${matchCount} matching node${matchCount === 1 ? "" : "s"} highlighted`
@@ -522,10 +522,10 @@ export default function BenchmarkGraphClient() {
                   </span>
                 </>
               )}
-              <span className="text-parchment-500">·</span>
+              <span className="text-darkgrey-9000">·</span>
               <Tooltip content="Zoom to the matching nodes" position="top">
                 <button
-                  className="font-medium text-copper-300 hover:text-copper-200 disabled:cursor-not-allowed disabled:text-parchment-500 disabled:hover:text-parchment-500"
+                  className="font-medium text-steelblue-600 hover:text-steelblue-700 disabled:cursor-not-allowed disabled:text-darkgrey-9000 disabled:hover:text-darkgrey-9000"
                   disabled={!searchActive || matchCount === 0}
                   onClick={() => graphRef.current?.focusMatches()}
                   type="button"
@@ -535,7 +535,7 @@ export default function BenchmarkGraphClient() {
               </Tooltip>
               <Tooltip content="Fit all clusters to screen" position="top">
                 <button
-                  className="font-medium text-copper-300 hover:text-copper-200"
+                  className="font-medium text-steelblue-600 hover:text-steelblue-700"
                   onClick={() => graphRef.current?.fitToScreen()}
                   type="button"
                 >
@@ -544,7 +544,7 @@ export default function BenchmarkGraphClient() {
               </Tooltip>
               <Tooltip content="Reset view and clear selection" position="top">
                 <button
-                  className="font-medium text-copper-300 hover:text-copper-200"
+                  className="font-medium text-steelblue-600 hover:text-steelblue-700"
                   onClick={() => graphRef.current?.resetView()}
                   type="button"
                 >
@@ -554,7 +554,7 @@ export default function BenchmarkGraphClient() {
               <Tooltip content={isFullscreen ? "Exit fullscreen and return to the page" : "Show the graph, search and filters in fullscreen"} position="top">
                 <button
                   aria-pressed={isFullscreen}
-                  className="font-semibold text-copper-300 hover:text-copper-200"
+                  className="font-semibold text-steelblue-600 hover:text-steelblue-700"
                   onClick={() => void toggleFullscreen()}
                   type="button"
                 >
@@ -563,7 +563,7 @@ export default function BenchmarkGraphClient() {
               </Tooltip>
               <Tooltip content={performanceFilter !== "all" ? "Reset performance sector filter" : "No filters are active"} position="top">
                 <button
-                  className="font-medium text-copper-300 hover:text-copper-200 disabled:cursor-not-allowed disabled:text-parchment-500 disabled:hover:text-parchment-500"
+                  className="font-medium text-steelblue-600 hover:text-steelblue-700 disabled:cursor-not-allowed disabled:text-darkgrey-9000 disabled:hover:text-darkgrey-9000"
                   disabled={performanceFilter === "all"}
                   onClick={clearFilters}
                   type="button"
@@ -589,10 +589,10 @@ export default function BenchmarkGraphClient() {
             <Card className="mb-3">
               <CardContent className="p-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold text-parchment-100">
+                  <p className="text-sm font-semibold text-darkgrey-900">
                     Benchmark Cluster Graph
                   </p>
-                  <p className="text-[11px] text-parchment-400">
+                  <p className="text-[11px] text-darkgrey-500">
                     Fullscreen view · press Esc or use Exit fullscreen to return.
                   </p>
                 </div>
@@ -655,7 +655,7 @@ export default function BenchmarkGraphClient() {
             )}
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1">
               <LegendDot
-                className="bg-[#433229] ring-2 ring-copper-400/50"
+                className="bg-darkgrey-900 ring-2 ring-purple-pastel-400/50"
                 label="Benchmark nucleus"
               />
               <LegendDot className="bg-emerald-400" label="Ahead" />
@@ -664,7 +664,7 @@ export default function BenchmarkGraphClient() {
               <LegendDot className="bg-parchment-400" label="Data Not Available" />
               <LegendDot className="bg-amber-400" label="No Valuation / Insufficient History" />
               <LegendDot className="bg-rose-400" label="Unmapped" />
-              <span className="ml-auto text-[10px] text-parchment-500">
+              <span className="ml-auto text-[10px] text-darkgrey-9000">
                 {layout.folios.length > 0
                   ? "Client names at standard zoom · scheme names when closer · hover for full detail."
                   : "No folio nodes to label."}
@@ -701,7 +701,7 @@ export default function BenchmarkGraphClient() {
         {data?.reconciliation && (
           <Card className="mt-6" aria-labelledby="reconciliation-heading">
             <CardHeader>
-              <CardTitle className="text-sm font-semibold text-parchment-100">
+              <CardTitle className="text-sm font-semibold text-darkgrey-900">
                 Folio Coverage Reconciliation
               </CardTitle>
             </CardHeader>
@@ -757,7 +757,7 @@ export default function BenchmarkGraphClient() {
                   tone={data.reconciliation.reconciles ? "text-emerald-300" : "text-rose-300"}
                 />
               </div>
-              <p className="mt-3 text-xs text-parchment-400">
+              <p className="mt-3 text-xs text-darkgrey-500">
                 Total folios = In Benchmark Clusters + Unmapped + No Valuation + Insufficient History. 
                 Data Not Available folios remain in their benchmark clusters.
                 {data.reconciliation.reconciles ? "" : " ⚠️ Counts do not reconcile - investigate."}
@@ -766,7 +766,7 @@ export default function BenchmarkGraphClient() {
           </Card>
         )}
 
-        <footer className="mt-6 flex flex-col gap-2 border-t border-warm-100/15 pt-4 text-xs text-parchment-400 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="mt-6 flex flex-col gap-2 border-t border-warm-100/15 pt-4 text-xs text-darkgrey-500 sm:flex-row sm:items-center sm:justify-between">
           <p>
             Graph nodes are grouped from reviewed benchmark mappings and
             existing folio comparison results. Missing mappings, levels or folio

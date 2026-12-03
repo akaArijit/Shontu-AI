@@ -40,7 +40,7 @@ export default function ImportProgress({
   const stage = stageFor(kind, seconds);
 
   return (
-    <Card className="border-copper-400/30 bg-copper-400/[0.04]">
+    <Card className="border-purple-pastel-300 bg-purple-pastel-50">
       <CardHeader className="px-4 py-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -52,7 +52,7 @@ export default function ImportProgress({
                   : "Preparing preview"}
             </Badge>
             <CardTitle className="text-base">{stageFor(kind, seconds)}</CardTitle>
-            <p className="mt-1 max-w-3xl text-sm text-parchment-400">
+            <p className="mt-1 max-w-3xl text-sm text-darkgrey-500">
               The page stays responsive while the server processes the files. Raw
               uploads are held only in temporary local storage and are deleted
               when this operation finishes.
@@ -65,13 +65,13 @@ export default function ImportProgress({
       </CardHeader>
       <CardContent className="px-4 pb-4">
         <div
-          className="h-2 overflow-hidden rounded-full bg-parchment-50/[0.07]"
+          className="h-2 overflow-hidden rounded-full bg-beige-200"
           role="progressbar"
           aria-label={stageFor(kind, seconds)}
         >
-          <div className="h-full w-2/3 animate-pulse rounded-full bg-copper-400/80" />
+          <div className="h-full w-2/3 animate-pulse rounded-full bg-purple-pastel-400" />
         </div>
-        <p className="mt-3 text-xs text-parchment-500">
+        <p className="mt-3 text-xs text-darkgrey-500">
           Preview does not change the current snapshot. Nothing is confirmed until
           you review the summary and choose Confirm import.
         </p>

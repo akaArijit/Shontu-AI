@@ -60,7 +60,7 @@ export function DropdownMenu({
           <div
             ref={contentRef}
             className={clsx(
-              "rounded-xl border border-warm-100/15 bg-ink-800/95 shadow-card",
+              "rounded-xl border border-beige-300 bg-beige-50 shadow-card",
               "min-w-[180px] max-w-[280px] py-1.5",
               "shadow-lg",
               "animate-slide-up",
@@ -101,28 +101,28 @@ export function DropdownMenuItem({
       onClick={() => !disabled && onClick?.()}
       className={clsx(
         "w-full flex items-center gap-2 px-3 py-2 text-sm font-medium transition-colors",
-        "text-parchment-200 hover:bg-copper-400/10 hover:text-parchment-100",
+        "text-darkgrey-900 hover:bg-purple-pastel-100 hover:text-darkgrey-900",
         "disabled:opacity-40 disabled:cursor-not-allowed",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-copper-400/50",
-        destructive && "text-rose-300 hover:bg-rose-400/10",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50",
+        destructive && "text-rose-600 hover:bg-rose-50",
       )}
     >
       {icon && <span className="flex h-4 w-4 shrink-0">{icon}</span>}
       <span className="flex-1 truncate">{children}</span>
       {shortcut && (
-        <span className="ml-auto text-[10px] font-medium text-parchment-400">{shortcut}</span>
+        <span className="ml-auto text-[10px] font-medium text-darkgrey-400">{shortcut}</span>
       )}
     </button>
   );
 }
 
 export function DropdownMenuSeparator() {
-  return <hr className="border-warm-100/10 my-1" role="separator" />;
+  return <hr className="border-beige-300 my-1" role="separator" />;
 }
 
 export function DropdownMenuLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-parchment-400">
+    <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-darkgrey-500">
       {children}
     </div>
   );
@@ -130,7 +130,7 @@ export function DropdownMenuLabel({ children }: { children: React.ReactNode }) {
 
 export function DropdownMenuShortcut({ children }: { children: React.ReactNode }) {
   return (
-    <span className="ml-auto text-[10px] font-medium text-parchment-400">
+    <span className="ml-auto text-[10px] font-medium text-darkgrey-400">
       {children}
     </span>
   );

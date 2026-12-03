@@ -110,7 +110,7 @@ export function Dialog({
 
   const portalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b0908]/85 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-darkgrey-900/60 backdrop-blur-sm"
       onClick={overlayClickHandler}
       role="presentation"
     >
@@ -128,23 +128,23 @@ export function Dialog({
         onKeyDown={contentKeyDownHandler}
       >
         {(title || showClose) && (
-          <div className="flex items-start justify-between gap-4 pb-4 border-b border-warm-100/15">
+          <div className="flex items-start justify-between gap-4 pb-4 border-b border-beige-300">
             <div className="min-w-0">
               {title && (
                 <h2
                   id="dialog-title"
-                  className="text-xl font-semibold tracking-tight text-parchment-50"
+                  className="text-xl font-semibold tracking-tight text-darkgrey-900"
                 >
                   {title}
                 </h2>
               )}
               {description && (
-                <p className="mt-1 text-sm leading-6 text-parchment-400">{description}</p>
+                <p className="mt-1 text-sm leading-6 text-darkgrey-500">{description}</p>
               )}
             </div>
             <button
               type="button"
-              className="btn-secondary shrink-0 px-3 py-1.5 text-xs"
+              className="btn-ghost shrink-0 px-3 py-1.5 text-xs"
               onClick={onClose}
               aria-label="Close dialog"
             >
@@ -189,7 +189,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b0908]/85 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-darkgrey-900/60 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -202,12 +202,12 @@ export function ConfirmDialog({
         aria-labelledby="confirm-title"
       >
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-400/10 text-sm font-semibold text-rose-300 ring-1 ring-inset ring-rose-400/25">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-50 text-sm font-semibold text-rose-600 ring-1 ring-inset ring-rose-200">
             !
           </span>
           <div>
-            <h2 className="text-base font-semibold text-parchment-100">{title}</h2>
-            <p className="mt-2 text-sm leading-6 text-parchment-400">{message}</p>
+            <h2 className="text-base font-semibold text-darkgrey-900">{title}</h2>
+            <p className="mt-2 text-sm leading-6 text-darkgrey-500">{message}</p>
           </div>
         </div>
 
@@ -223,8 +223,7 @@ export function ConfirmDialog({
           <button
             type="button"
             className={clsx(
-              "btn-primary",
-              variant === "danger" && "bg-rose-500 hover:bg-rose-600 border-rose-400/30"
+              variant === "danger" ? "btn-danger" : "btn-primary",
             )}
             disabled={loading}
             onClick={() => {

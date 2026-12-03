@@ -74,15 +74,15 @@ export function Tooltip({
   const getArrowStyles = () => {
     switch (position) {
       case "top":
-        return { bottom: -6, left: "50%", transform: "translateX(-50%)", borderTopColor: "#1e1b17" };
+        return { bottom: -6, left: "50%", transform: "translateX(-50%)", borderTopColor: "#323232" };
       case "bottom":
-        return { top: -6, left: "50%", transform: "translateX(-50%)", borderBottomColor: "#1e1b17" };
+        return { top: -6, left: "50%", transform: "translateX(-50%)", borderBottomColor: "#323232" };
       case "left":
-        return { right: -6, top: "50%", transform: "translateY(-50%)", borderRightColor: "#1e1b17" };
+        return { right: -6, top: "50%", transform: "translateY(-50%)", borderRightColor: "#323232" };
       case "right":
-        return { left: -6, top: "50%", transform: "translateY(-50%)", borderLeftColor: "#1e1b17" };
+        return { left: -6, top: "50%", transform: "translateY(-50%)", borderLeftColor: "#323232" };
       default:
-        return { bottom: -6, left: "50%", transform: "translateX(-50%)", borderTopColor: "#1e1b17" };
+        return { bottom: -6, left: "50%", transform: "translateX(-50%)", borderTopColor: "#323232" };
     }
   };
 
@@ -109,8 +109,8 @@ export function Tooltip({
         >
           <div
             className={clsx(
-              "px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-parchment-50",
-              "bg-ink-900 border border-warm-100/15 shadow-lg",
+              "px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-beige-100",
+              "bg-darkgrey-900 border border-beige-300 shadow-lg",
               "whitespace-nowrap max-w-xs",
               "animate-slide-up",
             )}

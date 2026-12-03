@@ -13,11 +13,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles = {
-  primary: "bg-copper-500 text-ink-950 hover:bg-copper-400 hover:shadow-md active:bg-copper-600",
-  secondary: "border border-warm-100/15 bg-parchment-50/[0.045] hover:border-copper-400/40 hover:bg-parchment-50/[0.075] active:bg-parchment-50/[0.1]",
-  ghost: "bg-transparent hover:bg-parchment-50/[0.045] active:bg-parchment-50/[0.08]",
-  danger: "bg-rose-500 text-parchment-50 hover:bg-rose-600 active:bg-rose-700",
-  ghostDanger: "text-rose-400 hover:bg-rose-400/10 active:bg-rose-400/15",
+  primary: "bg-darkgrey-900 text-beige-100 hover:bg-purple-pastel-400 hover:text-darkgrey-900 active:bg-purple-pastel-500 active:text-darkgrey-900",
+  secondary: "bg-steelblue-400 text-darkgrey-900 hover:bg-steelblue-500 active:bg-steelblue-600",
+  ghost: "bg-transparent hover:bg-purple-pastel-100 active:bg-purple-pastel-200",
+  danger: "bg-rose-500 text-beige-100 hover:bg-rose-600 active:bg-rose-700",
+  ghostDanger: "text-rose-600 hover:bg-rose-50 active:bg-rose-100",
 };
 
 const sizeStylesMap = {
@@ -28,7 +28,7 @@ const sizeStylesMap = {
   xl: "px-8 py-4 text-lg",
 };
 
-const baseStyles = "inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-copper-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950";
+const baseStyles = "inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steelblue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-beige-100";
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (

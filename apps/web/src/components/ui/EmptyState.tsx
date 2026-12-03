@@ -30,13 +30,13 @@ export function EmptyState({
       )}
     >
       {icon && (
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-copper-400/10 text-xl text-copper-300 ring-1 ring-inset ring-copper-400/25 mb-4">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-steelblue-50 text-xl text-steelblue-600 ring-1 ring-inset ring-steelblue-200 mb-4">
           {icon}
         </div>
       )}
-      <h3 className="text-base font-semibold text-parchment-100">{title}</h3>
+      <h3 className="text-base font-semibold text-darkgrey-900">{title}</h3>
       {description && (
-        <p className="mt-2 max-w-md text-sm leading-6 text-parchment-400">
+        <p className="mt-2 max-w-md text-sm leading-6 text-darkgrey-500">
           {description}
         </p>
       )}

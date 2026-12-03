@@ -8,16 +8,16 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  colorScheme: "dark",
-  themeColor: "#12100e",
+  colorScheme: "light",
+  themeColor: "#DDD0C8",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen">{children}</body>
+    <html lang="en">
+      <body className="min-h-screen bg-beige-100">{children}</body>
     </html>
   );
 }

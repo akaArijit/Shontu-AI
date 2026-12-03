@@ -5,76 +5,109 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        navy: {
-          50: "#f0f4f8",
-          100: "#e1e9f0",
-          200: "#c3d0e1",
-          300: "#94b0d0",
-          400: "#6690c0",
-          500: "#3b7dd8",
-          600: "#254f7c",
-          700: "#1e3a5f",
-          800: "#182d47",
-          900: "#122135",
-          950: "#0d1a2a",
+        // Beige palette - page background base
+        beige: {
+          50: "#FAF7F4",   // Near-white warm tint for inputs
+          100: "#DDD0C8",  // Page background - #DDD0C8
+          200: "#C4B3A8",  // Borders, divider lines - #C4B3A8
+          300: "#ABA096",
+          400: "#92857A",
+          500: "#7A6E62",
+          600: "#62584D",
+          700: "#4A423A",
+          800: "#332D26",
+          900: "#1D1813",
         },
-        amber: {
-          50: "#fffbeb",
-          100: "#fef3c7",
-          200: "#fde68a",
-          300: "#fcd34d",
-          400: "#fbbf24",
-          500: "#f59e0b",
-          600: "#d97706",
-          700: "#b45309",
-          800: "#92400e",
-          900: "#78350f",
+        // Dark grey palette - primary text, headers, buttons
+        darkgrey: {
+          50: "#F0F0F0",
+          100: "#E0E0E0",
+          200: "#C0C0C0",
+          300: "#A0A0A0",
+          400: "#808080",
+          500: "#6B6560",  // Muted text - #6B6560
+          600: "#5A5552",  // Secondary text - #5A5552
+          700: "#4A4542",
+          800: "#3A3633",
+          900: "#323232",  // Primary text, header bg - #323232
         },
-        slate: {
-          50: "#f8fafc",
-          100: "#f1f5f9",
-          200: "#e2e8f0",
-          300: "#cbd5e1",
-          400: "#94a3b8",
-          500: "#64748b",
-          600: "#475569",
-          700: "#334155",
-          800: "#1e293b",
-          900: "#0f172a",
-          950: "#020617",
+        // Pastel purple - accents, active nav, button hover
+        "purple-pastel": {
+          50: "#F5F0F5",
+          100: "#E8DEE8",
+          200: "#D1BBD1",
+          300: "#BA98BA",
+          400: "#C5ADC5",  // Main pastel purple - #C5ADC5
+          500: "#B89BB8",
+          600: "#A688A6",
+          700: "#8F738F",
+          800: "#785E78",
+          900: "#614A61",
         },
+        // Light steel blue - links, highlights, focus rings
+        steelblue: {
+          50: "#F0F1F7",
+          100: "#E0E2EE",
+          200: "#C1C5DC",
+          300: "#A0A7CA",
+          400: "#B2B5E0",  // Light steel blue - #B2B5E0
+          500: "#8A90C8",
+          600: "#6B72B0",  // Links - darkened for contrast
+          700: "#555A90",
+          800: "#434770",
+          900: "#353958",
+        },
+        // Warm white for inputs
+        warmwhite: {
+          50: "#FAF7F4",
+          100: "#F5F0EB",
+          200: "#EBE2D7",
+        },
+        // Status colours (tuned for beige background)
         emerald: {
-          50: "#ecfdf5",
-          100: "#d1fae5",
-          200: "#a7f3d0",
-          300: "#6ee7b7",
-          400: "#34d399",
-          500: "#10b981",
+          50: "#ECFDF5",
+          100: "#D1FAE5",
+          200: "#A7F3D0",
+          300: "#6EE7B7",
+          400: "#34D399",
+          500: "#10B981",
           600: "#059669",
           700: "#047857",
-          800: "#065f46",
-          900: "#064e3b",
+          800: "#065F46",
+          900: "#064E3B",
+        },
+        amber: {
+          50: "#FFFBEB",
+          100: "#FEF3C7",
+          200: "#FDE68A",
+          300: "#FCD34D",
+          400: "#FBBF24",
+          500: "#F59E0B",
+          600: "#D97706",
+          700: "#B45309",
+          800: "#92400E",
+          900: "#78350F",
         },
         rose: {
-          50: "#fff1f2",
-          100: "#ffe4e6",
-          200: "#fecdd3",
-          300: "#fda4af",
-          400: "#fb7185",
-          500: "#f43f5e",
-          600: "#e11d48",
-          700: "#be123c",
-          800: "#9f1239",
+          50: "#FFF1F2",
+          100: "#FFE4E6",
+          200: "#FECDD3",
+          300: "#FDA4AF",
+          400: "#FB7185",
+          500: "#F43F5E",
+          600: "#E11D48",
+          700: "#BE123C",
+          800: "#9F1239",
           900: "#881337",
         },
       },
       boxShadow: {
-        card: "0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.08)",
-        canvas: "0 4px 24px -4px rgba(15, 23, 42, 0.12), 0 2px 8px -2px rgba(15, 23, 42, 0.08)",
-        elevated: "0 10px 25px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)",
-        modal: "0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 10px 10px -5px rgba(15, 23, 42, 0.04)",
-        tooltip: "0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)",
-        dropdown: "0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)",
+        card: "0 1px 3px rgba(50, 50, 50, 0.08), 0 4px 12px -2px rgba(50, 50, 50, 0.08)",
+        canvas: "0 4px 24px -4px rgba(50, 50, 50, 0.12), 0 2px 8px -2px rgba(50, 50, 50, 0.08)",
+        elevated: "0 10px 25px -3px rgba(50, 50, 50, 0.1), 0 4px 6px -2px rgba(50, 50, 50, 0.05)",
+        modal: "0 25px 50px -12px rgba(50, 50, 50, 0.25), 0 10px 10px -5px rgba(50, 50, 50, 0.04)",
+        tooltip: "0 10px 15px -3px rgba(50, 50, 50, 0.1), 0 4px 6px -2px rgba(50, 50, 50, 0.05)",
+        dropdown: "0 10px 15px -3px rgba(50, 50, 50, 0.1), 0 4px 6px -2px rgba(50, 50, 50, 0.05)",
       },
       fontFamily: {
         sans: [

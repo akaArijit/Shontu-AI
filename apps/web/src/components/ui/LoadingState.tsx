@@ -16,7 +16,7 @@ export function Spinner({ size = "md", className = "" }: SpinnerProps) {
 
   return (
     <svg
-      className={clsx("animate-spin text-copper-400", className)}
+      className={clsx("animate-spin text-steelblue-500", className)}
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"
@@ -48,7 +48,7 @@ export function LoadingOverlay({ message = "Loading…", className = "" }: Loadi
   return (
     <div
       className={clsx(
-        "fixed inset-0 z-50 flex items-center justify-center bg-ink-950/95 backdrop-blur-sm",
+        "fixed inset-0 z-50 flex items-center justify-center bg-beige-100/95 backdrop-blur-sm",
         className,
       )}
       role="status"
@@ -57,7 +57,7 @@ export function LoadingOverlay({ message = "Loading…", className = "" }: Loadi
     >
       <div className="flex flex-col items-center gap-4">
         <Spinner size="lg" />
-        <p className="text-sm text-parchment-400">{message}</p>
+        <p className="text-sm text-darkgrey-500">{message}</p>
       </div>
     </div>
   );
@@ -89,7 +89,7 @@ export function PageLoading({ className = "" }: { className?: string }) {
   return (
     <div
       className={clsx(
-        "fixed inset-0 z-50 flex items-center justify-center bg-ink-950/95 backdrop-blur-sm",
+        "fixed inset-0 z-50 flex items-center justify-center bg-beige-100/95 backdrop-blur-sm",
         className,
       )}
       role="status"
@@ -98,7 +98,7 @@ export function PageLoading({ className = "" }: { className?: string }) {
     >
       <div className="flex flex-col items-center gap-4">
         <Spinner size="lg" />
-        <p className="text-sm text-parchment-400">Loading dashboard…</p>
+        <p className="text-sm text-darkgrey-500">Loading dashboard…</p>
       </div>
     </div>
   );
