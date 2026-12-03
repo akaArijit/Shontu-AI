@@ -17,6 +17,10 @@ const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
   "http://127.0.0.1:8000";
 
+const API_KEY =
+  process.env.NEXT_PUBLIC_API_KEY ||
+  (typeof window !== "undefined" ? localStorage.getItem("mfd_api_key") : null);
+
 async function parseResponse<T>(response: Response): Promise<T> {
   const text = await response.text();
   let payload: unknown = null;
@@ -56,12 +60,40 @@ async function parseResponse<T>(response: Response): Promise<T> {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const baseHeaders: Record<string, string> = {
+    "Accept": "application/json",
+  };
+
+  if (API_KEY) {
+    baseHeaders["X-API-Key"] = API_KEY;
+  }
+
+  const initHeaders = init?.headers;
+  let initHeadersObj: Record<string, string> = {};
+  if (initHeaders instanceof Headers) {
+    initHeaders.forEach((value, key) => {
+      initHeadersObj[key] = value;
+    });
+  } else if (Array.isArray(initHeaders)) {
+    for (const [key, value] of initHeaders) {
+      initHeadersObj[key] = value;
+    }
+  } else if (initHeaders && typeof initHeaders === "object") {
+    initHeadersObj = initHeaders as Record<string, string>;
+  }
+
+  const headers: Record<string, string> = {
+    ...baseHeaders,
+    ...initHeadersObj,
+  };
+
+  if (API_KEY && !headers["X-API-Key"]) {
+    headers["X-API-Key"] = API_KEY;
+  }
+
   const response = await fetch(`${API_BASE}${path}`, {
     cache: "no-store",
-    headers: {
-      "Accept": "application/json",
-      ...init?.headers,
-    },
+    headers,
     ...init,
   });
   return parseResponse<T>(response);

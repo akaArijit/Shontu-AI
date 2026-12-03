@@ -1,0 +1,189 @@
+{
+  "backup_timestamp": "2026-11-27T19:19:59.409205+00:00",
+  "import_id": "05b403be803f471799044a3bf08dd488",
+  "tables": {
+    "upload_batches.csv": {
+      "row_count": 1,
+      "fields": [
+        "id",
+        "import_id",
+        "client_file_name",
+        "folios_file_name",
+        "portfolio_file_name",
+        "client_hash",
+        "folios_hash",
+        "portfolio_hash",
+        "report_date",
+        "uploaded_at",
+        "confirmed_at",
+        "status",
+        "transaction_file_name",
+        "transaction_hash",
+        "client_rows",
+        "clients_imported",
+        "folio_rows",
+        "folios_imported",
+        "portfolio_rows",
+        "portfolio_imported",
+        "transaction_rows",
+        "transactions_imported",
+        "transaction_skipped",
+        "transactions_unmatched",
+        "switch_reviews",
+        "needs_review",
+        "unmatched_folios",
+        "unmatched_portfolio_rows",
+        "reconciliation_warnings",
+        "total_folio_aum",
+        "total_client_current_value",
+        "portfolio_total_current_value",
+        "notes"
+      ],
+      "path": "backups\\pre_import_backup_20261128_004959\\upload_batches.csv"
+    },
+    "clients.csv": {
+      "row_count": 363,
+      "fields": [
+        "id",
+        "name",
+        "name_key",
+        "iwell_code",
+        "iwell_code_key",
+        "iwell_code_2",
+        "app_code",
+        "first_investment_date"
+      ],
+      "path": "backups\\pre_import_backup_20261128_004959\\clients.csv"
+    },
+    "client_identifiers.csv": {
+      "row_count": 1089,
+      "fields": [
+        "id",
+        "client_id",
+        "identifier_type",
+        "value",
+        "normalized_value",
+        "source_file"
+      ],
+      "path": "backups\\pre_import_backup_20261128_004959\\client_identifiers.csv"
+    },
+    "schemes.csv": {
+      "row_count": 238,
+      "fields": [
+        "id",
+        "name",
+        "name_key",
+        "normalized_name"
+      ],
+      "path": "backups\\pre_import_backup_20261128_004959\\schemes.csv"
+    },
+    "scheme_benchmarks.csv": {
+      "row_count": 180,
+      "fields": [
+        "id",
+        "scheme_id",
+        "benchmark_name",
+        "normalized_scheme_name",
+        "status",
+        "source",
+        "notes",
+        "updated_at"
+      ],
+      "path": "backups\\pre_import_backup_20261128_004959\\scheme_benchmarks.csv"
+    },
+    "folios.csv": {
+      "row_count": 2015,
+      "fields": [
+        "id",
+        "batch_id",
+        "client_id",
+        "scheme_id",
+        "folio_number",
+        "normalized_folio_number",
+        "folio_type",
+        "units",
+        "aum",
+        "value_date",
+        "match_status",
+        "match_note",
+        "source_client_name",
+        "source_iwell_code",
+        "source_row",
+        "dedupe_key"
+      ],
+      "path": "backups\\pre_import_backup_20261128_004959\\folios.csv"
+    },
+    "portfolio_valuations.csv": {
+      "row_count": 297,
+      "fields": [
+        "id",
+        "batch_id",
+        "client_id",
+        "valuation_date",
+        "balance_units",
+        "purchase_value",
+        "current_value",
+        "one_day_change",
+        "dividend",
+        "avg_holding_days",
+        "gain",
+        "absolute_return",
+        "cagr",
+        "match_status",
+        "match_note",
+        "source_client_name",
+        "source_iwell_code",
+        "source_row",
+        "dedupe_key"
+      ],
+      "path": "backups\\pre_import_backup_20261128_004959\\portfolio_valuations.csv"
+    },
+    "transactions.csv": {
+      "row_count": 288,
+      "fields": [
+        "id",
+        "batch_id",
+        "folio_id",
+        "client_id",
+        "scheme_id",
+        "transaction_date",
+        "transaction_type_raw",
+        "transaction_type",
+        "amount",
+        "units",
+        "nav",
+        "source_scheme_name",
+        "target_scheme_name",
+        "description",
+        "source_folio_number",
+        "normalized_folio_number",
+        "source_iwell_code",
+        "source_client_name",
+        "match_status",
+        "review_note",
+        "switch_pair_key",
+        "source_row"
+      ],
+      "path": "backups\\pre_import_backup_20261128_004959\\transactions.csv"
+    },
+    "import_issues.csv": {
+      "row_count": 501,
+      "fields": [
+        "id",
+        "batch_id",
+        "file_type",
+        "row_number",
+        "field",
+        "message",
+        "severity",
+        "created_at"
+      ],
+      "path": "backups\\pre_import_backup_20261128_004959\\import_issues.csv"
+    }
+  },
+  "verification": {},
+  "transactions_xlsx": {
+    "path": "backups\\pre_import_backup_20261128_004959\\transactions_importer_format.xlsx",
+    "row_count": 288
+  }
+}

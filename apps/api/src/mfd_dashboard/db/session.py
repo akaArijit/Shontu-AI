@@ -65,6 +65,9 @@ def _ensure_sqlite_columns() -> None:
         "transaction_skipped": "INTEGER NOT NULL DEFAULT 0",
         "transactions_unmatched": "INTEGER NOT NULL DEFAULT 0",
         "switch_reviews": "INTEGER NOT NULL DEFAULT 0",
+        # DI-H-005 idempotency fields
+        "idempotency_key_hash": "VARCHAR(64)",
+        "cancelled_at": "DATETIME",
     }
     with engine.begin() as connection:
         for name, ddl in additions.items():
@@ -72,6 +75,18 @@ def _ensure_sqlite_columns() -> None:
                 connection.execute(
                     text(f"ALTER TABLE upload_batches ADD COLUMN {name} {ddl}")
                 )
+        # Create partial unique index for active confirmed snapshot per report_date
+        # SQLite doesn't support partial indexes with WHERE clause directly in ALTER TABLE
+        # but we can create it here
+        try:
+            connection.execute(text("""
+                CREATE UNIQUE INDEX IF NOT EXISTS uq_active_snapshot_report_date
+                ON upload_batches (report_date)
+                WHERE import_status = 'confirmed'
+            """))
+        except Exception:
+            # Index may already exist or SQLite version doesn't support partial indexes
+            pass
 
 
 def init_db() -> None:

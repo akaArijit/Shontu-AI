@@ -27,12 +27,17 @@ def _upload(client, files: dict[str, tuple[str, bytes]]):
     )
 
 
-def test_health_and_empty_dashboard(client):
+def test_health_and_empty_dashboard(client, viewer_client):
     health = client.get("/api/v1/health")
     assert health.status_code == 200
     assert health.json()["status"] == "healthy"
 
+    # Unauthenticated access to dashboard should fail
     dashboard = client.get("/api/v1/dashboard")
+    assert dashboard.status_code == 401
+
+    # Authenticated viewer access should work
+    dashboard = viewer_client.get("/api/v1/dashboard")
     assert dashboard.status_code == 200
     payload = dashboard.json()
     assert payload["meta"]["has_data"] is False
@@ -40,8 +45,8 @@ def test_health_and_empty_dashboard(client):
     assert payload["folios"] == []
 
 
-def test_preview_confirm_and_dashboard(client):
-    preview_response = _upload(client, three_files())
+def test_preview_confirm_and_dashboard(admin_client, viewer_client):
+    preview_response = _upload(admin_client, three_files())
     assert preview_response.status_code == 200
     preview = preview_response.json()
 
@@ -55,7 +60,7 @@ def test_preview_confirm_and_dashboard(client):
     assert "PAN" in preview["detected_columns"]["clients"]["ignored_sensitive_columns"]
     assert "Email" in preview["detected_columns"]["clients"]["ignored_sensitive_columns"]
 
-    confirm_response = client.post(
+    confirm_response = admin_client.post(
         f"/api/v1/imports/{preview['import_id']}/confirm"
     )
     assert confirm_response.status_code == 200
@@ -65,7 +70,7 @@ def test_preview_confirm_and_dashboard(client):
     assert confirmed["imported"]["needs_review"] == 3
     assert confirmed["unmatched"]["folios"] == 1
 
-    dashboard = client.get("/api/v1/dashboard").json()
+    dashboard = viewer_client.get("/api/v1/dashboard").json()
     assert dashboard["meta"]["has_data"] is True
     assert dashboard["meta"]["valuation_date"] == "2026-10-27"
     assert dashboard["summary"]["clients"] == 2
@@ -95,11 +100,11 @@ def test_preview_confirm_and_dashboard(client):
     assert folio["value_date"] == "2026-10-27"
 
     unmatched = next(item for item in dashboard["folios"] if item["folio_number"] == "F900")
-    assert unmatched["match_status"] == "unmatched"
+    assert unmatched["match_status"] == "UNMATCHED"
     assert "Unmatched" in unmatched["client_name"]
 
 
-def test_mismatch_creates_reconciliation_warning(client):
+def test_mismatch_creates_reconciliation_warning(admin_client, viewer_client):
     files = three_files(
         portfolio=portfolio_xlsx(
             rows=[
@@ -109,11 +114,11 @@ def test_mismatch_creates_reconciliation_warning(client):
             total_current="21000",
         )
     )
-    preview = _upload(client, files).json()
-    confirm = client.post(f"/api/v1/imports/{preview['import_id']}/confirm")
+    preview = _upload(admin_client, files).json()
+    confirm = admin_client.post(f"/api/v1/imports/{preview['import_id']}/confirm")
     assert confirm.status_code == 200
 
-    dashboard = client.get("/api/v1/dashboard").json()
+    dashboard = viewer_client.get("/api/v1/dashboard").json()
     assert dashboard["summary"]["reconciliation_warnings"] == 1
     alice = next(item for item in dashboard["clients"] if item["name"] == "Alice Example")
     assert alice["reconciliation_status"] == "mismatch"
@@ -123,15 +128,30 @@ def test_mismatch_creates_reconciliation_warning(client):
     )
 
 
-def test_confirm_twice_returns_conflict_and_invalid_file_is_rejected(client):
+def test_confirm_twice_is_idempotent_and_invalid_file_is_rejected(admin_client):
     files = three_files()
-    preview = _upload(client, files).json()
-    first = client.post(f"/api/v1/imports/{preview['import_id']}/confirm")
+    preview = _upload(admin_client, files).json()
+    first = admin_client.post(f"/api/v1/imports/{preview['import_id']}/confirm")
     assert first.status_code == 200
-    second = client.post(f"/api/v1/imports/{preview['import_id']}/confirm")
-    assert second.status_code == 409
+    first_payload = first.json()
+    assert first_payload.get("status") == "SUCCESS"
+    
+    # Second confirmation should be idempotent - returns 200 with ALREADY_CONFIRMED status
+    second = admin_client.post(f"/api/v1/imports/{preview['import_id']}/confirm")
+    assert second.status_code == 200
+    second_payload = second.json()
+    assert second_payload.get("status") == "ALREADY_CONFIRMED"
+    # Should return the same import data
+    assert second_payload["import_id"] == first_payload["import_id"]
+    assert second_payload["batch_id"] == first_payload["batch_id"]
+    
+    # Third confirmation should also work
+    third = admin_client.post(f"/api/v1/imports/{preview['import_id']}/confirm")
+    assert third.status_code == 200
+    third_payload = third.json()
+    assert third_payload.get("status") == "ALREADY_CONFIRMED"
 
-    bad = client.post(
+    bad = admin_client.post(
         "/api/v1/imports/preview",
         files={
             "clients_file": ("clients.csv", b"a,b", "text/csv"),
@@ -156,20 +176,28 @@ def test_database_has_no_pan_or_contact_columns():
         for table in tables.values()
         for column in table.columns
     }
-    for forbidden in ("pan", "aadhaar", "aadhar", "email", "mobile", "phone"):
-        assert forbidden not in column_names
+    # PAN, Aadhaar, mobile, phone should not exist in any table
+    for forbidden in ("pan", "aadhaar", "aadhar", "mobile", "phone"):
+        assert forbidden not in column_names, f"Forbidden column '{forbidden}' found in database"
 
+    # email should only exist in users table (for auth), not in client data tables
     all_columns = {
         table_name: {column["name"] for column in inspect(engine).get_columns(table_name)}
         for table_name in tables
     }
     assert "pan" not in all_columns["clients"]
-    assert "email" not in all_columns["clients"]
     assert "mobile" not in all_columns["clients"]
+    assert "phone" not in all_columns["clients"]
+    # email is allowed in users table for authentication
+    assert "email" in all_columns["users"]
+    # But not in client-facing tables
+    assert "email" not in all_columns["clients"]
+    assert "email" not in all_columns["folios"]
+    assert "email" not in all_columns["transactions"]
 
 
-def test_demo_data_loads_expected_snapshot(client):
-    response = client.post("/api/v1/demo/load?replace=true")
+def test_demo_data_loads_expected_snapshot(admin_client, viewer_client):
+    response = admin_client.post("/api/v1/demo/load?replace=true")
     assert response.status_code == 200
     result = response.json()
     assert result["imported"]["clients"] == 11
@@ -180,7 +208,7 @@ def test_demo_data_loads_expected_snapshot(client):
     assert result["imported"]["needs_review"] == 14
     assert result["reconciliation_warnings"] == 1
 
-    dashboard = client.get("/api/v1/dashboard").json()
+    dashboard = viewer_client.get("/api/v1/dashboard").json()
     assert dashboard["summary"]["clients"] == 11
     assert dashboard["summary"]["folios"] == 14
     assert dashboard["summary"]["portfolio_rows"] == 13
@@ -211,3 +239,69 @@ def test_demo_data_loads_expected_snapshot(client):
             assert folio["xirr"] is not None
         assert folio["benchmark_status"] in {"needs_review", "needs_mapping"}
         assert folio["benchmark_xirr"] is None
+
+
+def test_unauthenticated_access_denied(client):
+    """Test that unauthenticated requests are denied for protected endpoints."""
+    endpoints = [
+        ("GET", "/api/v1/dashboard"),
+        ("GET", "/api/v1/business-review"),
+        ("GET", "/api/v1/benchmark-graph"),
+        ("GET", "/api/v1/client-benchmark"),
+        ("GET", "/api/v1/benchmarks"),
+        ("GET", "/api/v1/benchmark-mappings"),
+        ("GET", "/api/v1/benchmarks/coverage"),
+        ("GET", "/api/v1/benchmarks/levels"),
+        ("POST", "/api/v1/imports/preview"),
+        ("POST", "/api/v1/imports/test/confirm"),
+        ("POST", "/api/v1/demo/load"),
+        ("PATCH", "/api/v1/benchmark-mappings/1"),
+        ("POST", "/api/v1/benchmark-mappings/bulk"),
+        ("POST", "/api/v1/data/reset"),
+    ]
+    for method, path in endpoints:
+        if method == "GET":
+            resp = client.get(path)
+        elif method == "POST":
+            resp = client.post(path)
+        elif method == "PATCH":
+            resp = client.patch(path)
+        assert resp.status_code == 401, f"{method} {path} should require auth"
+
+
+def test_viewer_cannot_access_admin_endpoints(viewer_client):
+    """Test that viewer role cannot access admin-only endpoints."""
+    admin_endpoints = [
+        ("POST", "/api/v1/imports/preview"),
+        ("POST", "/api/v1/imports/test/confirm"),
+        ("POST", "/api/v1/demo/load"),
+        ("PATCH", "/api/v1/benchmark-mappings/1"),
+        ("POST", "/api/v1/benchmark-mappings/bulk"),
+        ("POST", "/api/v1/data/reset"),
+        ("POST", "/api/v1/benchmarks/levels/refresh"),
+        ("POST", "/api/v1/benchmarks/levels/import"),
+    ]
+    for method, path in admin_endpoints:
+        if method == "POST":
+            resp = viewer_client.post(path)
+        elif method == "PATCH":
+            resp = viewer_client.patch(path)
+        assert resp.status_code == 403, f"{method} {path} should require admin role"
+
+
+def test_admin_can_access_all_endpoints(admin_client):
+    """Test that admin role can access all endpoints."""
+    # Test read endpoints
+    read_endpoints = [
+        "/api/v1/dashboard",
+        "/api/v1/business-review",
+        "/api/v1/benchmark-graph",
+        "/api/v1/client-benchmark",
+        "/api/v1/benchmarks",
+        "/api/v1/benchmark-mappings",
+        "/api/v1/benchmarks/coverage",
+        "/api/v1/benchmarks/levels",
+    ]
+    for path in read_endpoints:
+        resp = admin_client.get(path)
+        assert resp.status_code == 200, f"GET {path} should work for admin"

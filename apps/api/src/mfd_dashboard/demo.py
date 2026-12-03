@@ -337,7 +337,7 @@ def load_demo_data(db: Session, replace: bool = False) -> dict:
 
     paths = ensure_demo_files()
     files = {kind: (path.name, path) for kind, path in paths.items()}
-    plan = preview_import(files)
+    plan = preview_import(files, db)
     if not plan["can_confirm"]:
         raise ValueError("The demo workbook preview failed validation.")
     return confirm_import(db, plan["import_id"])

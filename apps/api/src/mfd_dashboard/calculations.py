@@ -13,6 +13,8 @@ from decimal import Decimal
 from typing import Iterable, Mapping, Sequence
 
 from mfd_dashboard.ingest.values import clean_text, normalize_header
+from mfd_dashboard.xirr import calculate_xirr_for_folio, XirrResult
+from mfd_dashboard.tri_coverage import simulate_benchmark_with_coverage
 
 ONE_RUPEE = Decimal("1.00")
 ZERO = Decimal("0")
@@ -29,6 +31,7 @@ class DatedAmount:
 class SignedCashFlow:
     flow_date: date
     amount: Decimal
+    kind: str
 
 
 def _words(text: str) -> list[str]:
@@ -45,7 +48,7 @@ def classify_transaction(
     """Classify an InvestWell transaction type without guessing.
 
     Returns one of ``purchase``, ``sip``, ``switch_in``, ``switch_out``,
-    ``redemption`` or ``unknown``.
+    ``redemption``, ``dividend``, ``corporate_action`` or ``unknown``.
     """
 
     raw = normalize_header(raw_type)
@@ -70,7 +73,43 @@ def classify_transaction(
             return "switch_in"
         if source_scheme_name and not target_scheme_name:
             return "switch_out"
+        # Default: if we have a target but no source, it's an in; if source but no target, it's an out
+        if target_scheme_name:
+            return "switch_in"
+        if source_scheme_name:
+            return "switch_out"
         return "unknown"
+
+    # Dividend / income distributions
+    if any(
+        word in words
+        for word in (
+            "dividend",
+            "div",
+            "income",
+            "distribution",
+            "payout",
+            "interest",
+        )
+    ):
+        return "dividend"
+
+    # Corporate actions
+    if any(
+        word in words
+        for word in (
+            "bonus",
+            "split",
+            "consolidation",
+            "merger",
+            "conversion",
+            "rights",
+            "right",
+            "esop",
+            "employee",
+        )
+    ):
+        return "corporate_action"
 
     if any(
         word in words
@@ -302,18 +341,22 @@ def calculate_folio_metrics(
             continue
         if item.kind in {"purchase", "sip", "switch_in"}:
             returned_cash_flows.append(
-                SignedCashFlow(item.flow_date, -abs(item.amount))
+                SignedCashFlow(item.flow_date, -abs(item.amount), item.kind)
             )
         elif item.kind in {"redemption", "switch_out"}:
             returned_cash_flows.append(
-                SignedCashFlow(item.flow_date, abs(item.amount))
+                SignedCashFlow(item.flow_date, abs(item.amount), item.kind)
             )
 
     xirr_value = None
+    xirr_result = None
     if current_value is not None and valuation_date is not None:
-        xirr_value = xirr(
-            [*returned_cash_flows, SignedCashFlow(valuation_date, current_value)]
+        xirr_result = calculate_xirr_for_folio(
+            [(cf.flow_date, cf.amount, cf.kind) for cf in returned_cash_flows],
+            current_value,
+            valuation_date,
         )
+        xirr_value = xirr_result.value
 
     return {
         "transaction_count": len(items),
@@ -340,6 +383,10 @@ def calculate_folio_metrics(
         "holding_period": holding_period,
         "absolute_return": absolute_return,
         "xirr": xirr_value,
+        "xirr_result": xirr_result.error_code.value if xirr_result else None,
+        "xirr_details": xirr_result.details if xirr_result else None,
+        "xirr_method": xirr_result.method if xirr_result else None,
+        "xirr_iterations": xirr_result.iterations if xirr_result else None,
         "cash_flows": returned_cash_flows,
     }
 
@@ -348,69 +395,36 @@ def simulate_benchmark(
     cash_flows: Sequence[SignedCashFlow],
     levels: Mapping[date, Decimal],
     valuation_date: date,
+    first_investment_date: date | None = None,
 ) -> dict:
     """Apply the folio's dated cash flows to a local benchmark level series.
 
-    Returns a status and values.  Any missing level or non-positive level makes
-    the comparison unavailable; levels are never interpolated.
+    Returns a status and values.  TRI data is never interpolated, extrapolated,
+    or fabricated. If TRI coverage is insufficient, returns explicit status
+    with detailed coverage information.
+
+    Status codes:
+    - available: Full TRI coverage, benchmark return calculated
+    - levels_missing: TRI data exists but required dates missing (internal gaps)
+    - no_tri_data: No TRI levels imported for this benchmark
+    - tri_starts_after_first_investment: TRI begins after first cash flow
+    - tri_ends_before_valuation: TRI ends before valuation date
+    - tri_internal_gap: TRI has gaps on required cash flow dates
+    - insufficient_tri_history: General insufficient TRI coverage
     """
-    if not cash_flows:
-        return {
-            "status": "not_available",
-            "message": "No dated transaction cash flows are available.",
-            "xirr": None,
-            "current_value": None,
-            "missing_dates": [],
-        }
-
-    final_level = levels.get(valuation_date)
-    if final_level is None or final_level <= 0:
-        return {
-            "status": "levels_missing",
-            "message": "The benchmark level for the valuation date is missing.",
-            "xirr": None,
-            "current_value": None,
-            "missing_dates": [valuation_date],
-        }
-
-    units = ZERO
-    missing_dates: set[date] = set()
-    for flow in sorted(cash_flows, key=lambda item: item.flow_date):
-        level = levels.get(flow.flow_date)
-        if level is None or level <= 0:
-            missing_dates.add(flow.flow_date)
-            continue
-        units -= flow.amount / level
-
-    if missing_dates:
-        ordered = sorted(missing_dates)
-        return {
-            "status": "levels_missing",
-            "message": (
-                f"The benchmark level for {ordered[0].isoformat()} is missing."
-                if len(ordered) == 1
-                else (
-                    f"{len(ordered)} benchmark levels are missing, starting "
-                    f"with {ordered[0].isoformat()}."
-                )
-            ),
-            "xirr": None,
-            "current_value": None,
-            "missing_dates": ordered,
-        }
-
-    benchmark_value = units * final_level
-    flows = [
-        *cash_flows,
-        SignedCashFlow(valuation_date, benchmark_value),
-    ]
-    return {
-        "status": "available",
-        "message": None,
-        "xirr": xirr(flows),
-        "current_value": benchmark_value,
-        "missing_dates": [],
-    }
+    # Use the new strict TRI coverage checking
+    result = simulate_benchmark_with_coverage(
+        cash_flows=cash_flows,
+        levels=levels,
+        valuation_date=valuation_date,
+        first_investment_date=first_investment_date,
+    )
+    
+    # Ensure backward compatibility - add tri_coverage if not present
+    if "tri_coverage" not in result:
+        result["tri_coverage"] = None
+    
+    return result
 
 
 def point_to_point_return(

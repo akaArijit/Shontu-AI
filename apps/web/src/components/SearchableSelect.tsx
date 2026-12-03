@@ -1,6 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { Card, CardContent } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 export function SearchableSelect({
   label,
@@ -66,17 +70,14 @@ export function SearchableSelect({
     <label className="block">
       {label && <span className="eyebrow">{label}</span>}
       <div className="relative mt-2">
-        <input
+        <Input
           type="text"
-          className="field w-full px-3 py-2 text-sm pr-10"
           placeholder={placeholder}
           value={value || filter}
           onChange={(e) => {
             const v = e.target.value;
-            console.log('[SearchableSelect] onChange fired, value:', v);
             setFilter(v);
             setHighlighted(-1);
-            console.log('[SearchableSelect] calling onChange prop with:', v);
             onChange(v);
             const match = exactMatch(v);
             if (match) onChange(match);
@@ -87,32 +88,30 @@ export function SearchableSelect({
           autoComplete="off"
         />
         {open && filter && (
-          <ul
-            className="absolute z-10 w-full mt-1 max-h-60 overflow-auto rounded-lg border border-warm-100/20 bg-ink-900/95 shadow-lg"
-            role="listbox"
-            onMouseDown={handleListMouseDown}
-          >
-            {filtered.length === 0 ? (
-              <li className="px-3 py-2 text-[11px] text-parchment-400">No matches found</li>
-            ) : (
-              filtered.map((opt, idx) => (
-                <li
-                  key={opt}
-                  role="option"
-                  className={`px-3 py-2 text-sm cursor-pointer ${
-                    idx === highlighted
-                      ? "bg-copper-400/30 text-copper-100"
-                      : opt === value
-                      ? "bg-copper-400/20 text-copper-200"
-                      : "text-parchment-200 hover:bg-warm-100/10"
-                  }`}
-                  onClick={() => selectOption(opt)}
-                >
-                  {opt}
-                </li>
-              ))
-            )}
-          </ul>
+          <Card className="absolute z-10 w-full mt-1 max-h-60 overflow-auto shadow-lg">
+            <CardContent className="p-1">
+              {filtered.length === 0 ? (
+                <div className="px-3 py-2 text-[11px] text-parchment-400">No matches found</div>
+              ) : (
+                filtered.map((opt, idx) => (
+                  <div
+                    key={opt}
+                    role="option"
+                    className={`px-3 py-2 text-sm cursor-pointer ${
+                      idx === highlighted
+                        ? "bg-copper-400/30 text-copper-100"
+                        : opt === value
+                        ? "bg-copper-400/20 text-copper-200"
+                        : "text-parchment-200 hover:bg-warm-100/10"
+                    }`}
+                    onClick={() => selectOption(opt)}
+                  >
+                    {opt}
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
         )}
       </div>
     </label>

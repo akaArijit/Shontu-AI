@@ -19,8 +19,8 @@ from .fixtures import (
 )
 
 
-def test_preview_matches_clients_and_marks_unmatched():
-    plan = build_preview(three_files())
+def test_preview_matches_clients_and_marks_unmatched(shared_db_session):
+    plan = build_preview(three_files(), shared_db_session)
 
     assert plan["can_confirm"] is True
     assert plan["report_date"] == "2026-10-27"
@@ -33,8 +33,8 @@ def test_preview_matches_clients_and_marks_unmatched():
     assert plan["counts"]["unmatched_portfolio_rows"] == 1
 
     statuses = {item["folio_number"]: item["match_status"] for item in plan["folios"]}
-    assert statuses["F001"] == "matched"
-    assert statuses["F900"] == "unmatched"
+    assert statuses["F001"] == "MATCHED"
+    assert statuses["F900"] == "UNMATCHED"
     assert all(item["benchmark_status"] == "needs_review" for item in plan["schemes"])
 
     reconciliation = {item["client_name"]: item for item in plan["reconciliation"]}
@@ -43,7 +43,7 @@ def test_preview_matches_clients_and_marks_unmatched():
     assert reconciliation["Bob Example"]["status"] == "no_folios"
 
 
-def test_name_fallback_is_used_only_when_exact_and_unique():
+def test_name_fallback_is_used_only_when_exact_and_unique(shared_db_session):
     files = three_files(
         clients=clients_xlsx(
             [("C001", "", "", "Alice Example", "01-01-2020", "15000", "", "", "")]
@@ -65,12 +65,12 @@ def test_name_fallback_is_used_only_when_exact_and_unique():
             ]
         ),
     )
-    plan = build_preview(files)
-    assert plan["folios"][0]["match_status"] == "name_fallback"
+    plan = build_preview(files, shared_db_session)
+    assert plan["folios"][0]["match_status"] == "NAME_FALLBACK"
     assert any("exact client name" in item["message"] for item in plan["issues"])
 
 
-def test_client_codes_remain_text_and_leading_apostrophe_is_trimmed():
+def test_client_codes_remain_text_and_leading_apostrophe_is_trimmed(shared_db_session):
     files = three_files(
         clients=clients_xlsx(
             [("'00123", "", "", "Alice Example", "01-01-2020", "", "", "", "")]
@@ -92,13 +92,13 @@ def test_client_codes_remain_text_and_leading_apostrophe_is_trimmed():
             ]
         ),
     )
-    plan = build_preview(files)
+    plan = build_preview(files, shared_db_session)
     assert plan["clients"][0]["iwell_code"] == "00123"
-    assert plan["folios"][0]["match_status"] == "matched"
+    assert plan["folios"][0]["match_status"] == "MATCHED"
     assert normalize_code(" '00123 ") == "00123"
 
 
-def test_incomplete_folio_and_malformed_numbers_are_reported_not_guessed():
+def test_incomplete_folio_and_malformed_numbers_are_reported_not_guessed(shared_db_session):
     files = three_files(
         folios=folios_xlsx(
             [
@@ -148,7 +148,7 @@ def test_incomplete_folio_and_malformed_numbers_are_reported_not_guessed():
             total_current="15000",
         ),
     )
-    plan = build_preview(files)
+    plan = build_preview(files, shared_db_session)
     assert plan["counts"]["folios_imported"] == 1
     assert plan["counts"]["folios_skipped"] == 1
     assert plan["folios"][0]["aum"] is None
@@ -158,7 +158,7 @@ def test_incomplete_folio_and_malformed_numbers_are_reported_not_guessed():
     assert "Incomplete folio row skipped" in messages
 
 
-def test_missing_required_column_blocks_confirmation():
+def test_missing_required_column_blocks_confirmation(shared_db_session):
     folios_without_scheme = _workbook_bytes(
         [
             ["IWELL CODE", "FOLIO NO", "AUM"],
@@ -166,19 +166,19 @@ def test_missing_required_column_blocks_confirmation():
         ],
         "Folios",
     )
-    plan = build_preview(three_files(folios=folios_without_scheme))
+    plan = build_preview(three_files(folios=folios_without_scheme), shared_db_session)
     assert plan["can_confirm"] is False
     assert plan["counts"]["errors"] >= 1
     assert any("SCHEME NAME" in item["message"] for item in plan["issues"])
 
 
-def test_missing_report_date_blocks_confirmation():
-    plan = build_preview(three_files(portfolio=portfolio_xlsx(report_date=None)))
+def test_missing_report_date_blocks_confirmation(shared_db_session):
+    plan = build_preview(three_files(portfolio=portfolio_xlsx(report_date=None)), shared_db_session)
     assert plan["can_confirm"] is False
     assert any("report date was not found" in item["message"] for item in plan["issues"])
 
 
-def test_all_rows_unmatched_blocks_confirmation():
+def test_all_rows_unmatched_blocks_confirmation(shared_db_session):
     files = three_files(
         clients=clients_xlsx(
             [("C001", "", "", "Alice Example", "01-01-2020", "", "", "", "")]
@@ -219,7 +219,7 @@ def test_all_rows_unmatched_blocks_confirmation():
             total_current="2000",
         ),
     )
-    plan = build_preview(files)
+    plan = build_preview(files, shared_db_session)
     assert plan["can_confirm"] is False
     assert any(
         item["severity"] == "error" and "No client rows could be matched" in item["message"]
@@ -227,7 +227,7 @@ def test_all_rows_unmatched_blocks_confirmation():
     )
 
 
-def test_total_row_is_skipped_and_duplicate_client_valuation_is_reported():
+def test_total_row_is_skipped_and_duplicate_client_valuation_is_reported(shared_db_session):
     portfolio = portfolio_xlsx(
         rows=[
             ("C001", "", "Alice Example", "0", "0", "15000", "0", "0", "0", "0", "0", "0"),
@@ -236,7 +236,7 @@ def test_total_row_is_skipped_and_duplicate_client_valuation_is_reported():
         ],
         total_current="22000",
     )
-    plan = build_preview(three_files(portfolio=portfolio))
+    plan = build_preview(three_files(portfolio=portfolio), shared_db_session)
     assert plan["counts"]["portfolio_rows"] == 3
     assert plan["counts"]["portfolio_imported"] == 2
     assert all(item["source_client_name"] != "Total" for item in plan["valuations"])

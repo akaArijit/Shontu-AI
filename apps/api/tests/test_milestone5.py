@@ -48,8 +48,8 @@ def tx(
     )
 
 
-def preview_and_confirm(client, files):
-    preview = client.post(
+def preview_and_confirm(admin_client, viewer_client, files):
+    preview = admin_client.post(
         "/api/v1/imports/preview",
         files={
             {
@@ -64,7 +64,7 @@ def preview_and_confirm(client, files):
     assert preview.status_code == 200, preview.text
     payload = preview.json()
     assert payload["can_confirm"] is True, payload["issues"]
-    response = client.post(f"/api/v1/imports/{payload['import_id']}/confirm")
+    response = admin_client.post(f"/api/v1/imports/{payload['import_id']}/confirm")
     assert response.status_code == 200, response.text
     return payload
 
@@ -111,12 +111,12 @@ def import_demo_levels(client):
     assert response.status_code == 200, response.text
 
 
-def load_ready_demo(client) -> dict:
-    loaded = client.post("/api/v1/demo/load")
+def load_ready_demo(admin_client) -> dict:
+    loaded = admin_client.post("/api/v1/demo/load")
     assert loaded.status_code == 200, loaded.text
-    assert approve_automatic_mappings(client) == 13
-    import_demo_levels(client)
-    return get_review(client)
+    assert approve_automatic_mappings(admin_client) == 13
+    import_demo_levels(admin_client)
+    return get_review(admin_client)
 
 
 def get_review(http_client, **params) -> dict:
@@ -125,8 +125,8 @@ def get_review(http_client, **params) -> dict:
     return response.json()
 
 
-def test_business_review_empty_state(client):
-    payload = get_review(client)
+def test_business_review_empty_state(viewer_client):
+    payload = get_review(viewer_client)
 
     assert payload["meta"]["has_data"] is False
     assert payload["summary"]["folios"] == 0
@@ -147,13 +147,13 @@ def test_business_review_empty_state(client):
     assert payload["review_status"]["comparisons"]["available"] == 0
     assert payload["review_status"]["benchmark_data"]["series"] == 0
 
-    filtered = get_review(client, performance="behind")
+    filtered = get_review(viewer_client, performance="behind")
     assert filtered["attention"]["folios"] == []
     assert filtered["attention"]["matching"] == 0
 
 
-def test_demo_business_review_summary_attention_and_filters(client):
-    payload = load_ready_demo(client)
+def test_demo_business_review_summary_attention_and_filters(admin_client):
+    payload = load_ready_demo(admin_client)
 
     assert payload["meta"]["has_data"] is True
     assert payload["summary"]["folios"] == 14
@@ -167,7 +167,7 @@ def test_demo_business_review_summary_attention_and_filters(client):
     assert payload["summary"]["transactions"] == 20
 
     attention = get_review(
-        client,
+        admin_client,
         performance="behind",
         sort="current_value",
         direction="desc",
@@ -183,7 +183,7 @@ def test_demo_business_review_summary_attention_and_filters(client):
     all_rows = attention["attention"]["total_folios"]
     assert all_rows == 14
 
-    benchmark_rows = get_review(client, benchmark="Nifty 50 TRI")["attention"][
+    benchmark_rows = get_review(admin_client, benchmark="Nifty 50 TRI")["attention"][
         "folios"
     ]
     assert len(benchmark_rows) == 3
@@ -196,28 +196,28 @@ def test_demo_business_review_summary_attention_and_filters(client):
         for item in attention["attention"]["filter_options"]["clients"]
         if item["name"] == "Diya Sharma"
     )
-    client_rows = get_review(client, client=diya["key"])["attention"]["folios"]
+    client_rows = get_review(admin_client, client=diya["key"])["attention"]["folios"]
     assert len(client_rows) == 2
     assert {row["client_name"] for row in client_rows} == {"Diya Sharma"}
 
-    ahead = get_review(client, performance="ahead")["attention"]["folios"]
+    ahead = get_review(admin_client, performance="ahead")["attention"]["folios"]
     assert len(ahead) == 2
     assert {row["performance"] for row in ahead} == {"ahead"}
 
-    not_available = get_review(client, performance="not_available")["attention"][
+    not_available = get_review(admin_client, performance="not_available")["attention"][
         "folios"
     ]
     assert len(not_available) == 1
     assert not_available[0]["folio_number"] == "F010"
 
-    needs_review = get_review(client, performance="needs_review")["attention"][
+    needs_review = get_review(admin_client, performance="needs_review")["attention"][
         "folios"
     ]
     assert len(needs_review) == 1
     assert needs_review[0]["folio_number"] == "F014"
 
     threshold = get_review(
-        client,
+        admin_client,
         performance="all",
         min_current_value=100000,
         sort="current_value",
@@ -228,7 +228,7 @@ def test_demo_business_review_summary_attention_and_filters(client):
     assert all(row["aum"] >= 100000 for row in threshold_rows)
 
     difference_asc = get_review(
-        client,
+        admin_client,
         performance="behind",
         sort="difference",
         direction="asc",
@@ -237,7 +237,7 @@ def test_demo_business_review_summary_attention_and_filters(client):
     assert differences == sorted(differences)
 
     xirr_desc = get_review(
-        client,
+        admin_client,
         performance="all",
         sort="xirr",
         direction="desc",
@@ -249,7 +249,7 @@ def test_demo_business_review_summary_attention_and_filters(client):
     assert xirr_desc[-1]["xirr"] is None
 
     by_client = get_review(
-        client,
+        admin_client,
         performance="all",
         sort="client_name",
         direction="asc",
@@ -258,9 +258,9 @@ def test_demo_business_review_summary_attention_and_filters(client):
     assert names == sorted(names)
 
 
-def test_demo_data_quality_lists(client):
-    load_ready_demo(client)
-    payload = get_review(client)
+def test_demo_data_quality_lists(admin_client):
+    load_ready_demo(admin_client)
+    payload = get_review(admin_client)
     quality = payload["data_quality"]
     counts = quality["counts"]
 
@@ -295,17 +295,17 @@ def test_demo_data_quality_lists(client):
     assert quality["transaction_issues"] == []
 
 
-def test_missing_levels_and_mapping_review_lists(client):
-    loaded = client.post("/api/v1/demo/load")
+def test_missing_levels_and_mapping_review_lists(admin_client):
+    loaded = admin_client.post("/api/v1/demo/load")
     assert loaded.status_code == 200, loaded.text
 
-    mappings = client.get("/api/v1/benchmark-mappings").json()["mappings"]
+    mappings = admin_client.get("/api/v1/benchmark-mappings").json()["mappings"]
     bluechip = next(
         item for item in mappings if item["scheme_name"] == "Apex Bluechip Fund"
     )
-    review_mapping(client, "Apex Bluechip Fund", bluechip["benchmark_name"])
+    review_mapping(admin_client, "Apex Bluechip Fund", bluechip["benchmark_name"])
 
-    payload = get_review(client)
+    payload = get_review(admin_client)
     quality = payload["data_quality"]
     assert quality["counts"]["missing_benchmark_levels"] == 1
     assert len(quality["missing_benchmark_levels"]) == 1
@@ -316,9 +316,9 @@ def test_missing_levels_and_mapping_review_lists(client):
     assert payload["review_status"]["comparisons"]["available"] == 0
 
 
-def test_demo_concentration_and_review_status(client):
-    load_ready_demo(client)
-    payload = get_review(client)
+def test_demo_concentration_and_review_status(admin_client):
+    load_ready_demo(admin_client)
+    payload = get_review(admin_client)
     concentration = payload["concentration"]
 
     assert concentration["total_folio_value"] == 1385000.0
@@ -368,7 +368,7 @@ def test_demo_concentration_and_review_status(client):
     assert review_status["coverage"]["folio_value_missing"] == 1
 
 
-def test_business_review_handles_more_than_200_folios_quickly(client):
+def test_business_review_handles_more_than_200_folios_quickly(admin_client, viewer_client):
     clients = clients_xlsx(
         rows=[
             (
@@ -418,7 +418,7 @@ def test_business_review_handles_more_than_200_folios_quickly(client):
         )
 
     preview_and_confirm(
-        client,
+        admin_client, viewer_client,
         four_files(
             clients=clients,
             folios=folios_xlsx(rows=folio_rows),
@@ -427,7 +427,7 @@ def test_business_review_handles_more_than_200_folios_quickly(client):
     )
 
     started = time.perf_counter()
-    payload = get_review(client, performance="all", sort="current_value")
+    payload = get_review(viewer_client, performance="all", sort="current_value")
     elapsed = time.perf_counter() - started
 
     assert payload["summary"]["folios"] == 220

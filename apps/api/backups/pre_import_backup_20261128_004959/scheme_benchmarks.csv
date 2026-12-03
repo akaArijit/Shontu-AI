@@ -1,0 +1,181 @@
+﻿id,scheme_id,benchmark_name,normalized_scheme_name,status,source,notes,updated_at
+1,1,Nifty 500 TRI,dsp elss tax saver fund reg fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870231
+2,2,Nifty 500 TRI,dsp flexi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870235
+3,3,CRISIL Hybrid 35+65,dsp dynamic asset allocation reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870236
+4,4,Nifty 50 Value 20 TRI,dsp value fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870236
+5,5,Nifty 500 TRI,hdfc flexi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870237
+6,6,Nifty 500 TRI,hdfc elss tax saver fund reg idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870237
+7,7,Nifty 50 TRI,hdfc large cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870237
+8,8,CRISIL Short Term Bond Index,hdfc ultra short to short term fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870238
+9,9,Nifty Smallcap 250 TRI,hdfc small cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870238
+10,10,CRISIL Hybrid 35+65,hdfc balanced fund idcw not in use,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870238
+11,11,CRISIL Hybrid 35+65,hdfc balanced fund g not in use,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870239
+12,12,Nifty Midcap 150 TRI,hdfc mid cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870239
+13,13,CRISIL Hybrid 35+65,hdfc aggressive hybrid fund idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870240
+14,14,CRISIL Hybrid 35+65,hdfc aggressive hybrid fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870240
+15,15,CRISIL Hybrid 35+65,hsbc aggressive hybrid fund reg idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870240
+17,17,CRISIL Liquid Fund Index,sbi money market fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870241
+18,18,Nifty 500 TRI,sbi flexi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870241
+19,19,Nifty 50 TRI,sbi large cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870242
+20,20,CRISIL Hybrid 35+65,sbi aggressive hybrid fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870243
+22,22,CRISIL Hybrid 35+65,sbi balanced advantage fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870244
+23,23,Nifty 50 TRI,icici pru large cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870244
+24,24,Nifty 500 TRI,icici pru multi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870245
+27,27,Nifty 500 TRI,icici pru flexi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870246
+28,28,CRISIL Hybrid 35+65,icici pru aggressive hybrid fund m idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870246
+29,29,CRISIL Hybrid 35+65,icici pru dynamic asset allocation active fof g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870247
+30,30,Nifty 50 Value 20 TRI,icici pru value fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870247
+31,31,CRISIL Hybrid 35+65,icici pru balanced advantage fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870248
+33,33,CRISIL Hybrid 35+65,uti aggressive hybrid fund idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870248
+35,35,Nifty LargeMidcap 250 TRI,mirae asset large midcap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870249
+36,36,CRISIL Hybrid 35+65,uti aggressive hybrid fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870249
+37,37,Nifty 500 TRI,uti flexi cap fund reg idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870250
+38,38,Nifty 500 TRI,uti flexi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870250
+39,39,Nifty Midcap 150 TRI,uti mid cap fund idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870250
+40,40,CRISIL Hybrid 35+65,uti conservative hybrid fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870251
+41,41,Nifty Bank TRI,uti banking and financial services fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870251
+42,42,CRISIL Short Term Bond Index,uti ultra short term fund d idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870251
+44,44,Nifty 50 TRI,uti bluechip flexi fund reg idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870252
+45,45,CRISIL Hybrid 35+65,nippon india balanced advantage fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870252
+46,46,Nifty 500 TRI,nippon india diversified equity flexicap passive fof reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870253
+47,47,Nifty Smallcap 250 TRI,nippon india small cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870253
+48,48,Nifty 500 TRI,uti elss tax saver fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870253
+49,49,Nifty Midcap 150 TRI,uti mid cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870254
+51,51,CRISIL Short Term Bond Index,uti ultra short term fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870254
+52,52,Nifty 50 TRI,uti large cap fund reg idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870255
+53,53,Nifty 50 TRI,uti large cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870255
+55,55,Nifty 50 TRI,uti nifty 50 index fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870256
+56,56,Nifty 50 Value 20 TRI,uti value fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870256
+57,57,Nifty 50 TRI,nippon india large cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870256
+59,59,Nifty 500 TRI,nippon india flexi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870257
+61,61,CRISIL Short Term Bond Index,nippon india ultra short to short term fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870258
+62,62,Nifty 500 TRI,nippon india multi asset allocation fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870258
+64,64,Nifty LargeMidcap 250 TRI,uti large mid cap fund idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870259
+65,65,Nifty LargeMidcap 250 TRI,uti large mid cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870259
+67,67,CRISIL Hybrid 35+65,uti conservative hybrid fund segregated portfolio 1 g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870260
+68,68,CRISIL Hybrid 35+65,mirae asset aggressive hybrid fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870260
+69,69,CRISIL Hybrid 35+65,iti balanced advantage fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870261
+70,70,Nifty 500 TRI,iti multi cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870261
+71,71,CRISIL Liquid Fund Index,uti money market fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870261
+72,72,Nifty Smallcap 250 TRI,iti small cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870262
+74,74,Nifty 50 TRI,nippon india large cap fund idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870262
+75,75,Nifty 500 TRI,uti elss tax saver fund idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870263
+76,76,Nifty 500 TRI,uti multi cap fund reg g not in use,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870263
+77,77,Nifty Smallcap 250 TRI,uti small cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870263
+78,78,CRISIL Short Term Bond Index,uti short term fund reg m idcw,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870264
+95,95,Nifty 50 TRI,uti bluechip flexi fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870270
+96,96,Nifty 500 TRI,samco flexi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870270
+97,97,Nifty Midcap 150 TRI,uti nifty midcap 150 quality 50 index fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870270
+98,98,Nifty LargeMidcap 250 TRI,sbi large midcap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870271
+100,100,Nifty 50 Value 20 TRI,nippon india value fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870271
+101,101,Nifty 50 Arbitrage TRI,uti arbitrage fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870272
+102,102,Nifty Midcap 150 TRI,nippon india growth mid cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870272
+103,103,Nifty 500 TRI,sbi multicap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870272
+104,104,Nifty LargeMidcap 250 TRI,tata large mid cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870274
+105,105,Nifty LargeMidcap 250 TRI,icici pru large mid cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870274
+106,106,CRISIL Hybrid 35+65,tata balanced advantage fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870275
+108,108,Nifty Midcap 150 TRI,whiteoak capital mid cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870275
+109,109,Nifty 50 TRI,whiteoak capital large cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870276
+110,110,Nifty Consumption TRI,nippon india consumption fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870276
+111,111,CRISIL Short Term Bond Index,whiteoak capital ultra short term fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870276
+112,112,Nifty 500 TRI,nippon india multi cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870277
+113,113,Nifty 500 TRI,samco elss tax saver fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870277
+114,114,Nifty 50 TRI,tata large cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870277
+115,115,Nifty Bank TRI,iti banking and financial services fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870278
+116,116,Nifty 500 TRI,mahindra manulife elss tax saver fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870278
+117,117,Nifty 500 TRI,mahindra manulife multi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870278
+118,118,Nifty 500 TRI,icici pru multi asset allocation fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870279
+119,119,CRISIL Liquid Fund Index,nippon india overnight fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870279
+120,120,Nifty LargeMidcap 250 TRI,dsp large mid cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870279
+121,121,CRISIL Short Term Bond Index,sbi ultra short term fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870280
+122,122,Nifty Dividend Opportunities 50 TRI,sbi dividend yield fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870280
+123,123,CRISIL Hybrid 35+65,mahindra manulife aggressive hybrid fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870280
+124,124,Nifty LargeMidcap 250 TRI,mahindra manulife large mid cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870281
+128,128,Nifty 50 TRI,icici pru nifty next 50 index fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870282
+129,129,Nifty Smallcap 250 TRI,icici pru nifty smallcap 250 index fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870282
+130,130,Nifty Midcap 150 TRI,icici pru nifty midcap 150 index fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870283
+131,131,Nifty 50 TRI,icici pru nifty 50 index fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870283
+132,132,CRISIL Liquid Fund Index,tata overnight fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870283
+133,133,CRISIL Short Term Bond Index,dsp ultra short term fund reg plan g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870284
+134,134,CRISIL Liquid Fund Index,uti overnight fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870284
+135,135,Nifty 50 TRI,dsp large cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870284
+136,136,CRISIL Short Term Bond Index,mahindra manulife ultra short term fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870285
+137,137,CRISIL Short Term Bond Index,icici pru ultra short term fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870285
+138,138,CRISIL Hybrid 35+65,uti balanced advantage fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870285
+139,139,CRISIL Hybrid 35+65,mahindra manulife balanced advantage fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870286
+140,140,Nifty 50 TRI,dsp nifty 50 equal weight index fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870286
+141,141,Nifty Dividend Opportunities 50 TRI,uti dividend yield plan g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870286
+142,142,Nifty 50 TRI,uti nifty 50 equal weight index fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870287
+143,143,Nifty Smallcap 250 TRI,dsp small cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870287
+144,144,Nifty 500 TRI,mahindra manulife flexi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870288
+145,145,CRISIL Short Term Bond Index,mahindra manulife ultra short to short term fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870288
+146,146,CRISIL Liquid Fund Index,sbi overnight fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870288
+149,149,Nifty Bank TRI,dsp banking financial services fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870289
+150,150,Nifty Midcap 150 TRI,mahindra manulife mid cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870290
+151,151,Nifty 500 TRI,whiteoak capital multi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870290
+152,152,Nifty 500 TRI,uti multi asset allocation fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870290
+153,153,Nifty Dividend Opportunities 50 TRI,tata dividend yield fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870291
+154,154,Nifty Smallcap 250 TRI,tata smallcap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870291
+155,155,Nifty LargeMidcap 250 TRI,whiteoak capital large mid cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870291
+156,156,Nifty 500 TRI,dsp multi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870292
+157,157,Nifty 50 TRI,uti nifty next 50 index fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870292
+159,159,Nifty Energy TRI,sbi energy opportunities fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870293
+160,160,Nifty Energy TRI,tata resources energy fund reg plan g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870293
+161,161,Nifty Infrastructure TRI,uti infrastructure fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870293
+162,162,Nifty PSU TRI,sbi psu fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870294
+163,163,Nifty Manufacturing TRI,icici pru manufacturing fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870294
+165,165,Nifty Consumption TRI,mahindra manulife consumption fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870295
+166,166,Nifty Manufacturing TRI,mahindra manulife manufacturing fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870295
+167,167,Nifty Midcap 150 TRI,tata nifty midcap 150 momentum 50 index fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870295
+168,168,Nifty 50 TRI,sbi nifty next 50 index fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870296
+170,170,Nifty 200 TRI,uti nifty200 quality 30 index fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870296
+171,171,Nifty Bank TRI,uti nifty private bank index fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870297
+172,172,Nifty Healthcare TRI,uti healthcare fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870297
+173,173,Nifty Smallcap 250 TRI,mahindra manulife small cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870297
+175,175,Nifty 50 Value 20 TRI,tata value fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870298
+178,178,Nifty Bank TRI,whiteoak capital banking financial services fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:32:34.870299
+183,183,Nifty LargeMidcap 250 TRI,hsbc large mid cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265698
+184,184,CRISIL Liquid Fund Index,edelweiss overnight fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265702
+186,186,Nifty Healthcare TRI,dsp healthcare fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265703
+188,188,Nifty 50 Value 20 TRI,mahindra manulife value fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265703
+190,190,Nifty Consumption TRI,uti india consumer fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265704
+191,191,Nifty 50 Arbitrage TRI,uti income plus arbitrage active fof g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265704
+193,193,CRISIL Short Term Bond Index,icici pru short term fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265704
+194,194,CRISIL Short Term Bond Index,tata ultra short term fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265705
+195,195,Nifty 500 TRI,uti multi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265705
+199,199,CRISIL Hybrid 35+65,icici pru aggressive hybrid active fof g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265705
+200,200,Nifty Bank TRI,mahindra manulife banking financial services fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265706
+201,201,Nifty 500 TRI,dsp multi asset allocation fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265706
+202,202,Nifty 500 TRI,tata flexi cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265706
+204,204,Nifty 500 TRI,hsbc elss tax saver fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265707
+205,205,Nifty LargeMidcap 250 TRI,nippon india vision large mid cap fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265707
+207,207,Nifty 200 TRI,uti nifty200 momentum 30 index fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265707
+208,208,Nifty Consumption TRI,whiteoak capital consumption opp fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265708
+210,210,Nifty 500 TRI,uti nifty500 shariah index fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265708
+211,211,CRISIL Hybrid 35+65,icici pru aggressive hybrid fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265708
+212,212,Nifty 500 TRI,whiteoak capital multi asset allocation fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265709
+216,216,CRISIL Liquid Fund Index,whiteoak capital liquid fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265709
+217,217,Nifty 500 TRI,tata multicap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265709
+218,218,CRISIL Hybrid 35+65,whiteoak capital aggressive hybrid fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265710
+219,219,Nifty Healthcare TRI,whiteoak capital pharma and healthcare fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265710
+220,220,Nifty 500 TRI,tata multi sector passive fof g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265710
+221,221,Nifty 500 TRI,icici pru multi asset active fof g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265711
+222,222,Nifty 50 TRI,tata nifty capital markets index fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265711
+223,223,CRISIL Short Term Bond Index,hsbc ultra short to short term fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265711
+224,224,Nifty 500 TRI,mahindra manulife multi asset allocation fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265712
+225,225,Nifty Healthcare TRI,tata india pharma healthcare fund reg plan g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265712
+226,226,CRISIL Liquid Fund Index,iti overnight fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265712
+227,227,Nifty 500 TRI,iti multi asset allocation fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265713
+228,228,Nifty 500 TRI,uti nifty 500 index fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265713
+229,229,CRISIL Hybrid 35+65,uti balanced hybrid fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265713
+230,230,Nifty 500 TRI,hsbc multi asset allocation fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265714
+231,231,Nifty 500 TRI,hsbc multi cap fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265715
+232,232,Nifty 50 TRI,uti bse india sector leaders index fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265715
+233,233,CRISIL Short Term Bond Index,hsbc ultra short term fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265716
+234,234,CRISIL Short Term Bond Index,hsbc short term fund reg g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265716
+237,237,CRISIL Liquid Fund Index,nippon india liquid fund g,reviewed,auto,Automatic sample mapping. Review before relying on it.,2026-11-24T19:40:54.265716
+239,179,Nifty 500 TRI,dsp business cycle fund reg g,reviewed,manual,Restored original reviewed mapping after test cleanup,2026-11-25T11:44:18.302636
+240,181,Nifty 500 TRI,whiteoak capital digital bharat fund reg g,reviewed,manual,Restored original reviewed mapping after test cleanup,2026-11-25T11:44:18.303081
+241,185,Nifty 500 TRI,uti quant fund reg g,reviewed,manual,Reviewed in the local Benchmark Mapping screen.,2026-11-25T16:21:37.419324
+242,50,Nifty 500 TRI,uti transportation and logistics g,reviewed,manual,Reviewed in the local Benchmark Mapping screen.,2026-11-25T20:01:33.302566
+243,125,Nifty IT TRI,dsp india t i g e r fund reg g,reviewed,manual,Reviewed in the local Benchmark Mapping screen.,2026-11-27T07:26:44.568440

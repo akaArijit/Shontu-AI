@@ -43,8 +43,8 @@ def tx(
     )
 
 
-def preview_and_confirm(client, files):
-    preview = client.post(
+def preview_and_confirm(admin_client, viewer_client, files):
+    preview = admin_client.post(
         "/api/v1/imports/preview",
         files={
             {
@@ -59,7 +59,7 @@ def preview_and_confirm(client, files):
     assert preview.status_code == 200, preview.text
     payload = preview.json()
     assert payload["can_confirm"] is True, payload["issues"]
-    response = client.post(f"/api/v1/imports/{payload['import_id']}/confirm")
+    response = admin_client.post(f"/api/v1/imports/{payload['import_id']}/confirm")
     assert response.status_code == 200, response.text
     return payload
 
@@ -118,8 +118,8 @@ def client_node(graph_payload: dict, client_id: int) -> dict:
     )
 
 
-def test_graph_shows_configured_benchmarks_even_with_no_folios(client):
-    payload = graph(client)
+def test_graph_shows_configured_benchmarks_even_with_no_folios(viewer_client):
+    payload = graph(viewer_client)
 
     # All configured keyword-rule benchmarks appear as empty nuclei
     # (default "Other / Unmapped" is excluded by default)
@@ -131,11 +131,11 @@ def test_graph_shows_configured_benchmarks_even_with_no_folios(client):
     assert all(item["review_state"] == "no_folios" for item in payload["clusters"])
 
 
-def test_demo_graph_creates_clusters_and_client_connections(client):
-    loaded = client.post("/api/v1/demo/load")
+def test_demo_graph_creates_clusters_and_client_connections(admin_client):
+    loaded = admin_client.post("/api/v1/demo/load")
     assert loaded.status_code == 200, loaded.text
 
-    payload = graph(client)
+    payload = graph(admin_client)
 
     # Demo has 14 folios across 11 clients (all with needs_review mappings)
     assert payload["summary"]["folios"] == 14
@@ -150,7 +150,7 @@ def test_demo_graph_creates_clusters_and_client_connections(client):
     assert total_folios == 14
 
 
-def test_graph_green_red_grey_and_missing_aum_states(client):
+def test_graph_green_red_grey_and_missing_aum_states(admin_client, viewer_client):
     folios = folios_xlsx(
         rows=[
             ("C001", "", "", "F001", "Apex Bluechip Fund", "100", "15000", "Single", "Alice Example", "REDACTED"),
@@ -166,44 +166,47 @@ def test_graph_green_red_grey_and_missing_aum_states(client):
         ]
     )
     preview_and_confirm(
-        client, four_files(folios=folios, transactions=transactions)
+        admin_client, viewer_client, four_files(folios=folios, transactions=transactions)
     )
     for scheme_name in (
         "Apex Bluechip Fund",
         "Apex Midcap Fund",
         "Apex Large Cap Fund",
     ):
-        review_mapping(client, scheme_name, "Nifty 50 TRI")
+        review_mapping(admin_client, scheme_name, "Nifty 50 TRI")
     import_levels(
-        client,
+        admin_client,
         [
             ("Nifty 50 TRI", "2024-01-15", "100"),
             ("Nifty 50 TRI", "2026-10-27", "120"),
         ],
     )
 
-    payload = graph(client)
+    payload = graph(viewer_client)
     nifty_50 = cluster(payload, "Nifty 50 TRI")
-    # 3 folios, all same client so same client return, all same benchmark
+    # 3 folios in cluster, but only 2 have AUM for return calculation
+    # F001: invested 10000, current 15000 -> positive return (ahead)
+    # F002: invested 10000, current 5000 -> negative return (behind)
+    # F003: no AUM -> data_not_available
     assert nifty_50["stats"]["folio_count"] == 3
-    assert nifty_50["stats"]["ahead"] == 3  # All 3 folios have same client return > benchmark
-    assert nifty_50["stats"]["behind"] == 0
+    assert nifty_50["stats"]["ahead"] == 1  # F001: positive return > benchmark
+    assert nifty_50["stats"]["behind"] == 1  # F002: negative return < benchmark
     assert nifty_50["stats"]["in_line"] == 0
-    assert nifty_50["stats"]["data_not_available"] == 0
+    assert nifty_50["stats"]["data_not_available"] == 1  # F003 has no AUM -> data_not_available
     assert nifty_50["stats"]["no_valuation"] == 0
     assert nifty_50["stats"]["insufficient_history"] == 0
     assert nifty_50["stats"]["missing_folio_aum"] == 1
-    assert nifty_50["review_state"] == "ready"
+    assert nifty_50["review_state"] == "data_not_available"
 
-    # All 3 folios have same client return > benchmark
-    assert payload["summary"]["ahead"] == 3
-    assert payload["summary"]["behind"] == 0
+    # 1 ahead (F001), 1 behind (F002), 1 data_not_available (F003)
+    assert payload["summary"]["ahead"] == 1
+    assert payload["summary"]["behind"] == 1
     assert payload["summary"]["in_line"] == 0
-    assert payload["summary"]["data_not_available"] == 0
+    assert payload["summary"]["data_not_available"] == 1
     assert payload["summary"]["missing_folio_aum"] == 1
 
 
-def test_graph_uses_amber_until_mapping_and_levels_are_ready(client):
+def test_graph_uses_amber_until_mapping_and_levels_are_ready(admin_client, viewer_client):
     folios = folios_xlsx(
         rows=[
             ("C001", "", "", "F001", "Apex Bluechip Fund", "100", "15000", "Single", "Alice Example", "REDACTED"),
@@ -215,34 +218,34 @@ def test_graph_uses_amber_until_mapping_and_levels_are_ready(client):
         ]
     )
     preview_and_confirm(
-        client, four_files(folios=folios, transactions=transactions)
+        admin_client, viewer_client, four_files(folios=folios, transactions=transactions)
     )
 
-    before = client_node(graph(client), 1)
+    before = client_node(graph(viewer_client), 1)
     assert before["performance"] == "data_not_available"
     assert before["benchmark_comparison_status"] == "data_not_available"
 
-    review_mapping(client, "Apex Bluechip Fund", "Nifty 50 TRI")
-    after_review = client_node(graph(client), 1)
+    review_mapping(admin_client, "Apex Bluechip Fund", "Nifty 50 TRI")
+    after_review = client_node(graph(viewer_client), 1)
     # After review but no TRI levels -> data_not_available
     assert after_review["performance"] == "data_not_available"
     assert after_review["benchmark_comparison_status"] == "data_not_available"
 
     import_levels(
-        client,
+        admin_client,
         [
             ("Nifty 50 TRI", "2024-01-15", "100"),
             ("Nifty 50 TRI", "2026-10-27", "110"),
         ],
     )
-    available = client_node(graph(client), 1)
+    available = client_node(graph(viewer_client), 1)
     # With TRI levels covering holding period -> ahead
     assert available["performance"] == "ahead"
     assert available["benchmark_comparison_status"] == "ahead"
     assert available["benchmark_difference"] > 0
 
 
-def test_graph_handles_more_than_200_folios_quickly(client):
+def test_graph_handles_more_than_200_folios_quickly(admin_client, viewer_client):
     clients = clients_xlsx(
         rows=[
             (
@@ -301,7 +304,7 @@ def test_graph_handles_more_than_200_folios_quickly(client):
         ))
 
     preview_and_confirm(
-        client,
+        admin_client, viewer_client,
         {
             "clients": ("Client Details.xlsx", clients),
             "folios": ("Folios.xlsx", folios_xlsx(rows=folio_rows)),
@@ -311,7 +314,7 @@ def test_graph_handles_more_than_200_folios_quickly(client):
     )
 
     started = time.perf_counter()
-    payload = graph(client)
+    payload = graph(viewer_client)
     elapsed = time.perf_counter() - started
 
     # 220 folios across 20 clients, all needs_review mappings without TRI levels -> data_not_available

@@ -25,14 +25,14 @@ FILE_FIELDS = {
 }
 
 
-def load_demo(client) -> dict:
-    response = client.post("/api/v1/demo/load?replace=true")
+def load_demo(admin_client) -> dict:
+    response = admin_client.post("/api/v1/demo/load?replace=true")
     assert response.status_code == 200, response.text
     return response.json()
 
 
-def confirm_upload(client, files: dict[str, tuple[str, bytes]]) -> dict:
-    preview = client.post(
+def confirm_upload(admin_client, viewer_client, files: dict[str, tuple[str, bytes]]) -> dict:
+    preview = admin_client.post(
         "/api/v1/imports/preview",
         files={
             FILE_FIELDS[kind]: (name, data, "application/octet-stream")
@@ -42,21 +42,21 @@ def confirm_upload(client, files: dict[str, tuple[str, bytes]]) -> dict:
     assert preview.status_code == 200, preview.text
     payload = preview.json()
     assert payload["can_confirm"] is True, payload["issues"]
-    confirmed = client.post(f"/api/v1/imports/{payload['import_id']}/confirm")
+    confirmed = admin_client.post(f"/api/v1/imports/{payload['import_id']}/confirm")
     assert confirmed.status_code == 200, confirmed.text
     return confirmed.json()
 
 
-def mappings(client) -> dict:
-    response = client.get("/api/v1/benchmark-mappings")
+def mappings(admin_client) -> dict:
+    response = admin_client.get("/api/v1/benchmark-mappings")
     assert response.status_code == 200, response.text
     return response.json()
 
 
-def mapping_named(client, scheme_name: str) -> dict:
+def mapping_named(admin_client, scheme_name: str) -> dict:
     return next(
         item
-        for item in mappings(client)["mappings"]
+        for item in mappings(admin_client)["mappings"]
         if item["scheme_name"] == scheme_name
     )
 
@@ -75,9 +75,9 @@ def xlsx_upload(content: bytes, name: str = "mapping.xlsx"):
     }
 
 
-def test_bulk_scheme_mapping_updates_every_related_folio_and_status_counts(client):
-    load_demo(client)
-    before = mappings(client)
+def test_bulk_scheme_mapping_updates_every_related_folio_and_status_counts(admin_client, viewer_client):
+    load_demo(admin_client)
+    before = mappings(admin_client)
     target = next(
         item
         for item in before["mappings"]
@@ -87,7 +87,7 @@ def test_bulk_scheme_mapping_updates_every_related_folio_and_status_counts(clien
     assert target["folio_count"] == 1
     assert before["status_summary"]["unmapped_folios"] == 1
 
-    response = client.post(
+    response = admin_client.post(
         "/api/v1/benchmark-mappings/bulk",
         json={
             "scheme_ids": [target["scheme_id"]],
@@ -107,13 +107,13 @@ def test_bulk_scheme_mapping_updates_every_related_folio_and_status_counts(clien
     assert payload["status_summary"]["unmapped_schemes"] == 0
     assert payload["status_summary"]["unmapped_folios"] == 0
 
-    updated = mapping_named(client, "Apex Unknown Sector Fund")
+    updated = mapping_named(admin_client, "Apex Unknown Sector Fund")
     assert updated["benchmark_name"] == "Nifty Smallcap 250 TRI"
     assert updated["review_status"] == "reviewed"
     assert updated["source"] == "bulk"
     assert updated["folio_count"] == 1
 
-    dashboard = client.get("/api/v1/dashboard").json()
+    dashboard = viewer_client.get("/api/v1/dashboard").json()
     folios = [
         item
         for item in dashboard["folios"]
@@ -123,7 +123,7 @@ def test_bulk_scheme_mapping_updates_every_related_folio_and_status_counts(clien
     assert all(item["benchmark_name"] == "Nifty Smallcap 250 TRI" for item in folios)
     assert all(item["benchmark_status"] == "reviewed" for item in folios)
 
-    graph = client.get("/api/v1/benchmark-graph").json()
+    graph = viewer_client.get("/api/v1/benchmark-graph").json()
     unmapped = [item for item in graph["clusters"] if item["name"] == "Other / Unmapped"]
     assert all(
         folio["scheme_name"] != "Apex Unknown Sector Fund"
@@ -132,9 +132,9 @@ def test_bulk_scheme_mapping_updates_every_related_folio_and_status_counts(clien
     )
 
 
-def test_full_nse_benchmark_master_is_selectable_without_local_levels(client):
-    load_demo(client)
-    before = mappings(client)
+def test_full_nse_benchmark_master_is_selectable_without_local_levels(admin_client, viewer_client):
+    load_demo(admin_client)
+    before = mappings(admin_client)
     options = before["available_benchmarks"]
 
     assert len(options) >= 119
@@ -151,7 +151,7 @@ def test_full_nse_benchmark_master_is_selectable_without_local_levels(client):
         for item in before["mappings"]
         if item["scheme_name"] == "Apex Unknown Sector Fund"
     )
-    response = client.post(
+    response = admin_client.post(
         "/api/v1/benchmark-mappings/bulk",
         json={
             "scheme_ids": [target["scheme_id"]],
@@ -160,11 +160,11 @@ def test_full_nse_benchmark_master_is_selectable_without_local_levels(client):
     )
     assert response.status_code == 200, response.text
     assert response.json()["updated_schemes"] == 1
-    assert mapping_named(client, "Apex Unknown Sector Fund")["benchmark_name"] == (
+    assert mapping_named(admin_client, "Apex Unknown Sector Fund")["benchmark_name"] == (
         "Nifty India Defence TRI"
     )
 
-    graph = client.get("/api/v1/benchmark-graph").json()
+    graph = viewer_client.get("/api/v1/benchmark-graph").json()
     names = {cluster["name"] for cluster in graph["clusters"]}
     assert "Nifty India Defence TRI" in names
     # Nifty India Defence Equal Weight TRI is in master list only (no keyword rules)
@@ -174,10 +174,10 @@ def test_full_nse_benchmark_master_is_selectable_without_local_levels(client):
     assert len(names) >= 10
 
 
-def test_keyword_rule_previews_then_applies_at_scheme_level(client):
-    load_demo(client)
-    before = mappings(client)
-    preview = client.post(
+def test_keyword_rule_previews_then_applies_at_scheme_level(admin_client):
+    load_demo(admin_client)
+    before = mappings(admin_client)
+    preview = admin_client.post(
         "/api/v1/benchmark-mappings/keyword",
         json={
             "keyword": "Unknown",
@@ -198,7 +198,7 @@ def test_keyword_rule_previews_then_applies_at_scheme_level(client):
     assert rule["can_apply"] is True
     assert before["status_summary"]["unmapped_folios"] == 1
 
-    applied = client.post(
+    applied = admin_client.post(
         "/api/v1/benchmark-mappings/keyword",
         json={
             "keyword": "Unknown",
@@ -212,14 +212,14 @@ def test_keyword_rule_previews_then_applies_at_scheme_level(client):
     assert payload["updated_folios"] == 1
     assert payload["folios_moved_out_of_unmapped"] == 1
     assert payload["unmapped_folios"] == 0
-    assert mapping_named(client, "Apex Unknown Sector Fund")["benchmark_name"] == (
+    assert mapping_named(admin_client, "Apex Unknown Sector Fund")["benchmark_name"] == (
         "Nifty Healthcare TRI"
     )
 
 
-def test_keyword_rule_preview_handles_no_match_and_empty_keyword(client):
-    load_demo(client)
-    no_match = client.post(
+def test_keyword_rule_preview_handles_no_match_and_empty_keyword(admin_client):
+    load_demo(admin_client)
+    no_match = admin_client.post(
         "/api/v1/benchmark-mappings/keyword",
         json={
             "keyword": "No Such Scheme Keyword",
@@ -230,14 +230,14 @@ def test_keyword_rule_preview_handles_no_match_and_empty_keyword(client):
     assert no_match.json()["can_apply"] is False
     assert no_match.json()["matched_scheme_count"] == 0
 
-    empty = client.post(
+    empty = admin_client.post(
         "/api/v1/benchmark-mappings/keyword",
         json={"keyword": "   ", "benchmark_name": "Nifty 50 TRI"},
     )
     assert empty.status_code == 400
     assert "Enter a keyword" in empty.json()["detail"]
 
-    apply_no_match = client.post(
+    apply_no_match = admin_client.post(
         "/api/v1/benchmark-mappings/keyword",
         json={
             "keyword": "No Such Scheme Keyword",
@@ -249,13 +249,13 @@ def test_keyword_rule_preview_handles_no_match_and_empty_keyword(client):
     assert "No scheme name contains" in apply_no_match.json()["detail"]
 
 
-def test_accept_suggestions_reviews_only_visible_automatic_mappings(client):
-    confirm_upload(client, four_files())
-    before = mappings(client)
+def test_accept_suggestions_reviews_only_visible_automatic_mappings(admin_client, viewer_client):
+    confirm_upload(admin_client, viewer_client, four_files())
+    before = mappings(admin_client)
     assert before["status_summary"]["needs_review_schemes"] == 3
     assert before["status_summary"]["suggested_schemes"] == 3
 
-    response = client.post("/api/v1/benchmark-mappings/accept-suggestions", json={})
+    response = admin_client.post("/api/v1/benchmark-mappings/accept-suggestions", json={})
     assert response.status_code == 200, response.text
     payload = response.json()
 
@@ -263,7 +263,7 @@ def test_accept_suggestions_reviews_only_visible_automatic_mappings(client):
     assert payload["updated_schemes"] == 3
     assert payload["summary"]["reviewed"] == 3
     assert payload["summary"]["needs_review"] == 0
-    after = mappings(client)
+    after = mappings(admin_client)
     assert all(
         item["review_status"] == "reviewed" for item in after["mappings"]
     )
@@ -272,9 +272,9 @@ def test_accept_suggestions_reviews_only_visible_automatic_mappings(client):
     )
 
 
-def test_mapping_export_then_import_updates_scheme_and_reports_validation(client):
-    load_demo(client)
-    export = client.get("/api/v1/benchmark-mappings/export?format=csv")
+def test_mapping_export_then_import_updates_scheme_and_reports_validation(admin_client, viewer_client):
+    load_demo(admin_client)
+    export = admin_client.get("/api/v1/benchmark-mappings/export?format=csv")
     assert export.status_code == 200
     assert "text/csv" in export.headers["content-type"]
     assert "scheme-benchmark-mappings-" in export.headers["content-disposition"]
@@ -303,7 +303,7 @@ def test_mapping_export_then_import_updates_scheme_and_reports_validation(client
     writer.writerows(rows)
     edited = buffer.getvalue().encode("utf-8")
 
-    preview = client.post(
+    preview = admin_client.post(
         "/api/v1/benchmark-mappings/import/preview",
         files=csv_upload(edited),
     )
@@ -320,7 +320,7 @@ def test_mapping_export_then_import_updates_scheme_and_reports_validation(client
     assert changed["action"] == "map"
     assert changed["scheme_name"] == "Apex Unknown Sector Fund"
 
-    applied = client.post(
+    applied = admin_client.post(
         "/api/v1/benchmark-mappings/import/apply",
         files=csv_upload(edited),
     )
@@ -329,14 +329,14 @@ def test_mapping_export_then_import_updates_scheme_and_reports_validation(client
     assert result["applied"] is True
     assert result["updated_schemes"] == 1
     assert result["folios_moved_out_of_unmapped"] == 1
-    assert mapping_named(client, "Apex Unknown Sector Fund")["benchmark_name"] == (
+    assert mapping_named(admin_client, "Apex Unknown Sector Fund")["benchmark_name"] == (
         "Nifty Smallcap 250 TRI"
     )
 
 
-def test_mapping_export_xlsx_can_be_read_back_without_changes(client):
-    load_demo(client)
-    export = client.get("/api/v1/benchmark-mappings/export?format=xlsx")
+def test_mapping_export_xlsx_can_be_read_back_without_changes(admin_client):
+    load_demo(admin_client)
+    export = admin_client.get("/api/v1/benchmark-mappings/export?format=xlsx")
     assert export.status_code == 200
     assert export.content[:2] == b"PK"
     workbook = load_workbook(BytesIO(export.content), read_only=True)
@@ -344,7 +344,7 @@ def test_mapping_export_xlsx_can_be_read_back_without_changes(client):
     assert sheet.max_row == 15
     assert sheet.cell(1, 1).value == "scheme_id"
 
-    preview = client.post(
+    preview = admin_client.post(
         "/api/v1/benchmark-mappings/import/preview",
         files=xlsx_upload(export.content),
     )
@@ -358,9 +358,9 @@ def test_mapping_export_xlsx_can_be_read_back_without_changes(client):
     assert "did not contain any mapping changes" in payload["errors"][0]["message"]
 
 
-def test_invalid_mapping_import_is_rejected_with_clear_errors_and_saves_nothing(client):
-    load_demo(client)
-    before = mapping_named(client, "Apex Unknown Sector Fund")
+def test_invalid_mapping_import_is_rejected_with_clear_errors_and_saves_nothing(admin_client):
+    load_demo(admin_client)
+    before = mapping_named(admin_client, "Apex Unknown Sector Fund")
     invalid = "\n".join(
         [
             "scheme_id,scheme_name,benchmark_name",
@@ -369,7 +369,7 @@ def test_invalid_mapping_import_is_rejected_with_clear_errors_and_saves_nothing(
         ]
     ).encode("utf-8")
 
-    preview = client.post(
+    preview = admin_client.post(
         "/api/v1/benchmark-mappings/import/preview",
         files=csv_upload(invalid),
     )
@@ -381,28 +381,28 @@ def test_invalid_mapping_import_is_rejected_with_clear_errors_and_saves_nothing(
     assert "does not exist" in messages
     assert "not available locally" in messages
 
-    applied = client.post(
+    applied = admin_client.post(
         "/api/v1/benchmark-mappings/import/apply",
         files=csv_upload(invalid),
     )
     assert applied.status_code == 400
     assert "validation found 2 error" in applied.json()["detail"]
 
-    after = mapping_named(client, "Apex Unknown Sector Fund")
+    after = mapping_named(admin_client, "Apex Unknown Sector Fund")
     assert after["benchmark_name"] == before["benchmark_name"]
     assert after["review_status"] == "needs_mapping"
 
 
-def test_invalid_mapping_file_headers_and_empty_file_are_rejected(client):
-    load_demo(client)
-    empty = client.post(
+def test_invalid_mapping_file_headers_and_empty_file_are_rejected(admin_client):
+    load_demo(admin_client)
+    empty = admin_client.post(
         "/api/v1/benchmark-mappings/import/preview",
         files=csv_upload(b""),
     )
     assert empty.status_code == 400
     assert "empty" in empty.json()["detail"]
 
-    missing_headers = client.post(
+    missing_headers = admin_client.post(
         "/api/v1/benchmark-mappings/import/preview",
         files=csv_upload(b"scheme_name,review_status\nApex Bluechip Fund,reviewed\n"),
     )
@@ -504,9 +504,9 @@ def _large_files() -> dict[str, tuple[str, bytes]]:
     }
 
 
-def test_bulk_mapping_220_folios_keeps_graph_consistent(client):
-    confirm_upload(client, _large_files())
-    before = mappings(client)
+def test_bulk_mapping_220_folios_keeps_graph_consistent(admin_client, viewer_client):
+    confirm_upload(admin_client, viewer_client, _large_files())
+    before = mappings(admin_client)
     assert before["status_summary"]["total_schemes"] == 14
     assert before["status_summary"]["total_folios"] == 220
     assert before["status_summary"]["needs_review_schemes"] == 13
@@ -514,7 +514,7 @@ def test_bulk_mapping_220_folios_keeps_graph_consistent(client):
     assert before["status_summary"]["unmapped_folios"] == 15
 
     scheme_ids = [item["scheme_id"] for item in before["mappings"]]
-    response = client.post(
+    response = admin_client.post(
         "/api/v1/benchmark-mappings/bulk",
         json={
             "scheme_ids": scheme_ids,
@@ -527,7 +527,7 @@ def test_bulk_mapping_220_folios_keeps_graph_consistent(client):
     assert payload["updated_folios"] == 220
     assert payload["summary"]["reviewed"] == 14
 
-    graph = client.get("/api/v1/benchmark-graph").json()
+    graph = viewer_client.get("/api/v1/benchmark-graph").json()
     # 220 folios across 100 clients in the large import
     assert graph["summary"]["folios"] == 220
     nifty = next(

@@ -41,14 +41,14 @@ def upload_preview(client, files: dict[str, tuple[str, bytes]]):
     )
 
 
-def preview_and_confirm(client, files: dict[str, tuple[str, bytes]]):
-    preview = upload_preview(client, files)
+def preview_and_confirm(admin_client, viewer_client, files: dict[str, tuple[str, bytes]]):
+    preview = upload_preview(admin_client, files)
     assert preview.status_code == 200, preview.text
     payload = preview.json()
     assert payload["can_confirm"] is True, payload["issues"]
-    confirmed = client.post(f"/api/v1/imports/{payload['import_id']}/confirm")
+    confirmed = admin_client.post(f"/api/v1/imports/{payload['import_id']}/confirm")
     assert confirmed.status_code == 200, confirmed.text
-    return payload, confirmed.json()
+    return payload, viewer_client.get("/api/v1/dashboard").json()
 
 
 def csv_bytes(headers: list[str], rows) -> bytes:
@@ -98,8 +98,8 @@ def folio_row(dashboard: dict, folio_number: str) -> dict:
     )
 
 
-def test_public_preview_is_compact_but_full_plan_is_kept(client):
-    preview_response = upload_preview(client, four_files())
+def test_public_preview_is_compact_but_full_plan_is_kept(admin_client, client):
+    preview_response = upload_preview(admin_client, four_files())
     assert preview_response.status_code == 200, preview_response.text
     preview = preview_response.json()
 
@@ -117,7 +117,7 @@ def test_public_preview_is_compact_but_full_plan_is_kept(client):
     assert len(stored["folios"]) == 3
     assert len(stored["transactions"]) == 3
 
-    confirmed = client.post(f"/api/v1/imports/{preview['import_id']}/confirm")
+    confirmed = admin_client.post(f"/api/v1/imports/{preview['import_id']}/confirm")
     assert confirmed.status_code == 200, confirmed.text
     assert confirmed.json()["imported"]["transactions"] == 3
 
@@ -125,7 +125,7 @@ def test_public_preview_is_compact_but_full_plan_is_kept(client):
     assert list(UPLOADS_DIR.glob("mfd-upload-*")) == []
 
 
-def test_blank_total_and_duplicate_rows_are_skipped_and_reported():
+def test_blank_total_and_duplicate_rows_are_skipped_and_reported(shared_db_session):
     blank_client = ("", "", "", "", "", "", "", "", "")
     clients = clients_xlsx(
         rows=[
@@ -194,7 +194,8 @@ def test_blank_total_and_duplicate_rows_are_skipped_and_reported():
             folios=folios,
             portfolio=portfolio,
             transactions=transactions,
-        )
+        ),
+        shared_db_session
     )
 
     assert plan["can_confirm"] is True
@@ -217,29 +218,39 @@ def test_blank_total_and_duplicate_rows_are_skipped_and_reported():
     )
 
 
-def test_missing_files_bad_formats_oversize_and_missing_headers(client, monkeypatch):
-    missing = client.post(
+def test_missing_files_bad_formats_oversize_and_missing_headers(admin_client, monkeypatch, shared_db_session):
+    missing = admin_client.post(
         "/api/v1/imports/preview",
         files={
             "folios_file": ("Folios.xlsx", folios_xlsx(), "application/octet-stream"),
         },
     )
     assert missing.status_code == 422
-    assert "Client Details file is missing" in missing.json()["detail"]
+    error_data = missing.json()
+    # FastAPI validation error format for missing required file
+    assert "detail" in error_data
+    # Check that it mentions the missing clients_file
+    detail_str = str(error_data["detail"])
+    assert "clients_file" in detail_str or "Client Details" in detail_str
 
     wrong_type = upload_preview(
-        client,
+        admin_client,
         {
             "clients": ("Client Details.txt", b"IWELL CODE,NAME\nC001,Alice\n"),
             "folios": ("Folios.xlsx", folios_xlsx()),
             "portfolio": ("Portfolio.xlsx", portfolio_xlsx()),
         },
     )
-    assert wrong_type.status_code == 400
-    assert "must be an .xlsx or .csv" in wrong_type.json()["detail"]
+    assert wrong_type.status_code == 422
+    error_data = wrong_type.json()
+    # HTTPException wraps the validation error in "detail"
+    detail = error_data.get("detail", {})
+    assert detail.get("error") == "ValidationError"
+    details = detail.get("details", [])
+    assert any("Invalid file type" in str(d) and "Allowed types" in str(d) for d in details), f"Expected file type error in details: {details}"
 
     bad_workbook = upload_preview(
-        client,
+        admin_client,
         {
             "clients": ("Client Details.xlsx", b"not a workbook"),
             "folios": ("Folios.xlsx", folios_xlsx()),
@@ -252,7 +263,7 @@ def test_missing_files_bad_formats_oversize_and_missing_headers(client, monkeypa
     from mfd_dashboard.api import routes
 
     monkeypatch.setattr(routes, "MAX_FILE_SIZE", 512)
-    oversized = upload_preview(client, four_files())
+    oversized = upload_preview(admin_client, four_files())
     monkeypatch.setattr(routes, "MAX_FILE_SIZE", 25 * 1024 * 1024)
     assert oversized.status_code == 413
     assert "larger than 25 MB" in oversized.json()["detail"]
@@ -264,7 +275,8 @@ def test_missing_files_bad_formats_oversize_and_missing_headers(client, monkeypa
                 [["IWELL CODE", "PAN"], ["C001", "REDACTED"]],
                 "Client Details",
             )
-        )
+        ),
+        shared_db_session
     )
     assert missing_header["can_confirm"] is False
     assert any(
@@ -273,7 +285,8 @@ def test_missing_files_bad_formats_oversize_and_missing_headers(client, monkeypa
     )
 
     missing_report_date = build_preview(
-        four_files(portfolio=portfolio_xlsx(report_date=None))
+        four_files(portfolio=portfolio_xlsx(report_date=None)),
+        shared_db_session
     )
     assert missing_report_date["can_confirm"] is False
     assert any(
@@ -294,13 +307,13 @@ def test_missing_files_bad_formats_oversize_and_missing_headers(client, monkeypa
         )
         for kind, (_, data) in mixed_dates.items()
     }
-    run_check = build_preview(mixed_dates)["export_run"]
+    run_check = build_preview(mixed_dates, shared_db_session)["export_run"]
     assert run_check["status"] == "review"
     assert "2026-10-26" in run_check["message"]
     assert "same InvestWell export run" in run_check["message"]
 
 
-def test_invalid_dates_and_amounts_are_explained_and_not_used():
+def test_invalid_dates_and_amounts_are_explained_and_not_used(shared_db_session):
     bad_rows = [
         (
             "not-a-date",
@@ -339,7 +352,7 @@ def test_invalid_dates_and_amounts_are_explained_and_not_used():
             "",
         ),
     ]
-    plan = build_preview(four_files(transactions=transactions_xlsx(rows=bad_rows)))
+    plan = build_preview(four_files(transactions=transactions_xlsx(rows=bad_rows)), shared_db_session)
 
     assert plan["can_confirm"] is True
     assert plan["counts"]["invalid_date_rows"] == 1
@@ -352,7 +365,7 @@ def test_invalid_dates_and_amounts_are_explained_and_not_used():
     assert "not-a-number" not in messages
 
 
-def test_unmatched_clients_and_transactions_are_reported():
+def test_unmatched_clients_and_transactions_are_reported(shared_db_session):
     transaction_rows = [
         (
             "15-01-2024",
@@ -392,7 +405,8 @@ def test_unmatched_clients_and_transactions_are_reported():
         ),
     ]
     plan = build_preview(
-        four_files(transactions=transactions_xlsx(rows=transaction_rows))
+        four_files(transactions=transactions_xlsx(rows=transaction_rows)),
+        shared_db_session
     )
 
     assert plan["can_confirm"] is True
@@ -459,7 +473,8 @@ def test_unmatched_clients_and_transactions_are_reported():
                     )
                 ]
             ),
-        )
+        ),
+        shared_db_session
     )
     assert all_unmatched["can_confirm"] is False
     assert all_unmatched["client_matching"]["status"] == "review"
@@ -470,7 +485,7 @@ def test_unmatched_clients_and_transactions_are_reported():
     )
 
 
-def test_preview_issue_lists_are_capped_but_counts_are_complete(client):
+def test_preview_issue_lists_are_capped_but_counts_are_complete(admin_client):
     rows = [
         (
             "not-a-date",
@@ -493,7 +508,7 @@ def test_preview_issue_lists_are_capped_but_counts_are_complete(client):
         for index in range(210)
     ]
     response = upload_preview(
-        client,
+        admin_client,
         four_files(transactions=transactions_xlsx(rows=rows)),
     )
     assert response.status_code == 200, response.text
@@ -507,39 +522,39 @@ def test_preview_issue_lists_are_capped_but_counts_are_complete(client):
     assert payload["counts"]["invalid_date_rows"] == 210
 
 
-def test_benchmark_coverage_reports_exact_missing_dates_and_then_updates(client):
-    _, _dashboard = preview_and_confirm(client, four_files())
+def test_benchmark_coverage_reports_exact_missing_dates_and_then_updates(admin_client, viewer_client):
+    _, _dashboard = preview_and_confirm(admin_client, viewer_client, four_files())
 
-    initial = client.get("/api/v1/benchmarks/coverage").json()
+    initial = admin_client.get("/api/v1/benchmarks/coverage").json()
     assert initial["summary"]["schemes_total"] == 3
     assert initial["summary"]["schemes_needs_review"] == 3
-    initial_mapping = mapping_for(client, "Apex Bluechip Fund")
+    initial_mapping = mapping_for(admin_client, "Apex Bluechip Fund")
     assert initial_mapping["coverage_status"] == "needs_review"
 
-    review_mapping(client, "Apex Bluechip Fund", "Nifty 50 TRI")
-    review_mapping(client, "Apex Midcap Fund", "Nifty 50 TRI")
+    review_mapping(admin_client, "Apex Bluechip Fund", "Nifty 50 TRI")
+    review_mapping(admin_client, "Apex Midcap Fund", "Nifty 50 TRI")
 
-    no_levels = client.get("/api/v1/benchmarks/coverage").json()
+    no_levels = admin_client.get("/api/v1/benchmarks/coverage").json()
     assert no_levels["summary"]["schemes_no_levels"] >= 1
     series = next(
         item for item in no_levels["series"] if item["benchmark_name"] == "Nifty 50 TRI"
     )
     assert series["coverage_status"] == "no_levels"
     assert series["missing_date_count"] == series["required_date_count"]
-    dashboard = client.get("/api/v1/dashboard").json()
+    dashboard = viewer_client.get("/api/v1/dashboard").json()
     bluechip = folio_row(dashboard, "F001")
     assert bluechip["benchmark_comparison_status"] == "levels_missing"
     assert bluechip["benchmark_missing_date_count"] == 2
     assert bluechip["benchmark_missing_dates"] == ["2024-01-15", "2026-10-27"]
 
     import_levels(
-        client,
+        admin_client,
         [
             ("Nifty 50 TRI", "2024-01-15", "100"),
             ("Nifty 50 TRI", "2026-10-27", "130"),
         ],
     )
-    partial = client.get("/api/v1/benchmarks/coverage").json()
+    partial = admin_client.get("/api/v1/benchmarks/coverage").json()
     series = next(
         item for item in partial["series"] if item["benchmark_name"] == "Nifty 50 TRI"
     )
@@ -551,7 +566,7 @@ def test_benchmark_coverage_reports_exact_missing_dates_and_then_updates(client)
     assert partial["summary"]["valuation_date_missing_in"] == []
     assert partial["summary"]["first_transaction_missing_in"] == ["Nifty 50 TRI"]
 
-    midcap_mapping = mapping_for(client, "Apex Midcap Fund")
+    midcap_mapping = mapping_for(admin_client, "Apex Midcap Fund")
     assert midcap_mapping["coverage_status"] == "missing_dates"
     assert midcap_mapping["coverage_missing_dates"] == [
         "2025-01-15",
@@ -560,13 +575,17 @@ def test_benchmark_coverage_reports_exact_missing_dates_and_then_updates(client)
     assert midcap_mapping["covers_first_transaction"] is False
     assert midcap_mapping["covers_valuation_date"] is True
 
-    dashboard = client.get("/api/v1/dashboard").json()
+    dashboard = viewer_client.get("/api/v1/dashboard").json()
     midcap = folio_row(dashboard, "F002")
-    assert midcap["benchmark_comparison_status"] == "levels_missing"
+    # With relaxed TRI coverage (max 50% gaps allowed), internal gaps are 
+    # reported as "insufficient_tri_history" if >50% missing, or "available" 
+    # with "full_with_gaps" coverage if <=50% missing
+    # In this case, 2 out of ~3 required dates are missing (>50%) -> insufficient_tri_history
+    assert midcap["benchmark_comparison_status"] == "insufficient_tri_history"
     assert midcap["benchmark_missing_dates"] == ["2025-01-15", "2025-06-15"]
     assert midcap["benchmark_missing_date_count"] == 2
 
-    graph = client.get("/api/v1/benchmark-graph").json()
+    graph = viewer_client.get("/api/v1/benchmark-graph").json()
     # At client level, find the client node for "Alice Example" (client_id=1)
     node = next(
         item
@@ -580,25 +599,25 @@ def test_benchmark_coverage_reports_exact_missing_dates_and_then_updates(client)
     assert node["performance"] in ("ahead", "behind", "in_line")
 
     import_levels(
-        client,
+        admin_client,
         [
             ("Nifty 50 TRI", "2025-01-15", "110"),
             ("Nifty 50 TRI", "2025-06-15", "120"),
         ],
     )
-    covered = client.get("/api/v1/benchmarks/coverage").json()
+    covered = admin_client.get("/api/v1/benchmarks/coverage").json()
     series = next(
         item for item in covered["series"] if item["benchmark_name"] == "Nifty 50 TRI"
     )
     assert series["coverage_status"] == "covered"
     assert series["missing_dates"] == []
     assert series["covers_all_comparison_dates"] is True
-    dashboard = client.get("/api/v1/dashboard").json()
+    dashboard = viewer_client.get("/api/v1/dashboard").json()
     assert folio_row(dashboard, "F002")["benchmark_comparison_status"] == "available"
-    assert mapping_for(client, "Apex Midcap Fund")["coverage_status"] == "covered"
+    assert mapping_for(admin_client, "Apex Midcap Fund")["coverage_status"] == "covered"
 
 
-def test_large_import_5000_folios_and_10000_transactions(client):
+def test_large_import_5000_folios_and_10000_transactions(admin_client, viewer_client):
     client_rows = [
         (
             f"C{index:03d}",
@@ -711,7 +730,7 @@ def test_large_import_5000_folios_and_10000_transactions(client):
     }
 
     started = time.perf_counter()
-    preview_response = upload_preview(client, files)
+    preview_response = upload_preview(admin_client, files)
     preview_elapsed = time.perf_counter() - started
     assert preview_response.status_code == 200, preview_response.text
     preview = preview_response.json()
@@ -724,14 +743,14 @@ def test_large_import_5000_folios_and_10000_transactions(client):
     assert preview_elapsed < 60
 
     started = time.perf_counter()
-    confirmed = client.post(f"/api/v1/imports/{preview['import_id']}/confirm")
+    confirmed = admin_client.post(f"/api/v1/imports/{preview['import_id']}/confirm")
     confirm_elapsed = time.perf_counter() - started
     assert confirmed.status_code == 200, confirmed.text
     assert confirmed.json()["imported"]["folios"] == 5000
     assert confirmed.json()["imported"]["transactions"] == 10000
     assert confirm_elapsed < 60
 
-    dashboard = client.get("/api/v1/dashboard").json()
+    dashboard = viewer_client.get("/api/v1/dashboard").json()
     assert dashboard["summary"]["clients"] == 100
     assert dashboard["summary"]["folios"] == 5000
     assert dashboard["summary"]["transactions"] == 10000

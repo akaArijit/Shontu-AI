@@ -1,0 +1,232 @@
+version: '3.8'
+
+services:
+  # API service
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: mfd-api
+    restart: unless-stopped
+    environment:
+      # Application
+      - MFD_ENV=production
+      - MFD_DEBUG=false
+      - MFD_SECRET_KEY=${MFD_SECRET_KEY}
+      - MFD_API_KEY_PREFIX=mfd_
+      - MFD_API_KEY_LENGTH=32
+      
+      # Database (PostgreSQL for production)
+      - MFD_DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - MFD_DB_POOL_SIZE=10
+      - MFD_DB_MAX_OVERFLOW=20
+      - MFD_DB_POOL_TIMEOUT=30
+      - MFD_DB_POOL_RECYCLE=1800
+      - MFD_DB_POOL_PRE_PING=true
+      - MFD_DB_ECHO=false
+      
+      # Redis
+      - REDIS_URL=redis://redis:6379/0
+      - REDIS_MAX_CONNECTIONS=20
+      - REDIS_SOCKET_TIMEOUT=5
+      - REDIS_SOCKET_CONNECT_TIMEOUT=5
+      
+      # CORS
+      - MFD_ALLOWED_ORIGINS=${MFD_ALLOWED_ORIGINS:-https://yourdomain.com}
+      - MFD_CORS_ALLOW_CREDENTIALS=false
+      
+      # Rate Limiting
+      - RATE_LIMIT_RPM=30
+      - RATE_LIMIT_RPH=500
+      - RATE_LIMIT_ADMIN_RPM=120
+      - RATE_LIMIT_ADMIN_RPH=2000
+      - REDIS_URL=redis://redis:6379/0
+      
+      # Logging
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=json
+      - LOG_INCLUDE_REQUEST_ID=true
+      - LOG_INCLUDE_USER_ID=true
+      - LOG_MASK_SENSITIVE=true
+      - LOG_FILE=/app/logs/app.log
+      - LOG_MAX_BYTES=10485760
+      - LOG_BACKUP_COUNT=5
+      
+      # File Upload
+      - MAX_FILE_SIZE=26214400
+      - UPLOAD_CHUNK_SIZE=1048576
+      - ALLOWED_EXTENSIONS=.xlsx,.csv
+      - UPLOAD_TEMP_DIR=/app/uploads
+      
+      # Health Checks
+      - HEALTH_DB_TIMEOUT=5
+      - HEALTH_REDIS_TIMEOUT=3
+      - HEALTH_LIVENESS_PATH=/healthz
+      - HEALTH_READINESS_PATH=/readyz
+      - HEALTH_STARTUP_PATH=/startupz
+      
+      # Database
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - api-data:/app/data
+      - api-logs:/app/logs
+      - api-uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run
+    user: "appuser"
+
+  # PostgreSQL database
+  db:
+    image: postgres:16-alpine
+    container_name: mfd-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
+    tmpfs:
+      - /tmp
+    read_only: false
+
+  # Redis cache
+  redis:
+    image: redis:7-alpine
+    container_name: mfd-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      start_period: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+    volumes:
+      - redis-data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
+    tmpfs:
+      - /tmp
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run
+
+  # Reverse proxy (optional, for production)
+  # nginx:
+  #   image: nginx:alpine
+  #   container_name: mfd-nginx
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./nginx.conf:/etc/nginx/nginx.conf:ro
+  #     - ./certs:/etc/nginx/certs:ro
+  #   depends_on:
+  #     - api
+  #   healthcheck:
+  #     test: ["CMD", "wget", "-q", "--spider", "http://localhost/healthz"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 3
+
+volumes:
+  db-data:
+  redis-data:
+  api-data:
+  api-logs:
+  api-uploads:
+
+networks:
+  default:
+    name: mfd-network
+    driver: bridge

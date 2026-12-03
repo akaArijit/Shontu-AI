@@ -86,8 +86,8 @@ def tx(
     )
 
 
-def preview_and_confirm(client, files):
-    preview = client.post(
+def preview_and_confirm(admin_client, viewer_client, files):
+    preview = admin_client.post(
         "/api/v1/imports/preview",
         files={
             {
@@ -102,9 +102,9 @@ def preview_and_confirm(client, files):
     assert preview.status_code == 200, preview.text
     payload = preview.json()
     assert payload["can_confirm"] is True, payload["issues"]
-    response = client.post(f"/api/v1/imports/{payload['import_id']}/confirm")
+    response = admin_client.post(f"/api/v1/imports/{payload['import_id']}/confirm")
     assert response.status_code == 200, response.text
-    return payload, client.get("/api/v1/dashboard").json()
+    return payload, viewer_client.get("/api/v1/dashboard").json()
 
 
 def test_purchase_only_folio_metrics():
@@ -166,7 +166,7 @@ def test_redemption_folio_includes_proceeds_in_absolute_return():
     assert metrics["xirr"] > 0
 
 
-def test_switch_out_and_switch_in_folio_are_paired():
+def test_switch_out_and_switch_in_folio_are_paired(shared_db_session):
     transactions = transactions_xlsx(
         [
             tx("01-01-2024", "Apex Bluechip Fund", "F001", "Alice Example", "PURCHASE", "10000"),
@@ -192,7 +192,7 @@ def test_switch_out_and_switch_in_folio_are_paired():
             ),
         ]
     )
-    plan = build_preview(four_files(transactions=transactions))
+    plan = build_preview(four_files(transactions=transactions), shared_db_session)
 
     assert plan["can_confirm"] is True
     assert plan["counts"]["switch_pairs"] == 1
@@ -204,7 +204,7 @@ def test_switch_out_and_switch_in_folio_are_paired():
     assert all(item["switch_review_status"] == "paired" for item in switch_rows)
 
 
-def test_one_legged_switch_is_flagged_without_inventing_the_other_leg():
+def test_one_legged_switch_is_flagged_without_inventing_the_other_leg(shared_db_session):
     transactions = transactions_xlsx(
         [
             tx(
@@ -219,7 +219,7 @@ def test_one_legged_switch_is_flagged_without_inventing_the_other_leg():
             ),
         ]
     )
-    plan = build_preview(four_files(transactions=transactions))
+    plan = build_preview(four_files(transactions=transactions), shared_db_session)
 
     assert plan["counts"]["switch_pairs"] == 0
     assert plan["counts"]["switch_reviews"] == 1
@@ -231,13 +231,13 @@ def test_one_legged_switch_is_flagged_without_inventing_the_other_leg():
     )
 
 
-def test_missing_transaction_date_is_reported_and_excluded(client):
+def test_missing_transaction_date_is_reported_and_excluded(client, shared_db_session):
     transactions = transactions_xlsx(
         [
             tx("", "Apex Bluechip Fund", "F001", "Alice Example", "PURCHASE", "10000"),
         ]
     )
-    plan = build_preview(four_files(transactions=transactions))
+    plan = build_preview(four_files(transactions=transactions), shared_db_session)
 
     assert plan["transactions"][0]["transaction_date"] is None
     assert any(
@@ -245,13 +245,13 @@ def test_missing_transaction_date_is_reported_and_excluded(client):
     )
 
 
-def test_missing_transaction_amount_is_reported_and_excluded():
+def test_missing_transaction_amount_is_reported_and_excluded(shared_db_session):
     transactions = transactions_xlsx(
         [
             tx("15-01-2024", "Apex Bluechip Fund", "F001", "Alice Example", "PURCHASE", ""),
         ]
     )
-    plan = build_preview(four_files(transactions=transactions))
+    plan = build_preview(four_files(transactions=transactions), shared_db_session)
 
     assert plan["transactions"][0]["amount"] is None
     assert any(
@@ -259,13 +259,14 @@ def test_missing_transaction_amount_is_reported_and_excluded():
     )
 
 
-def test_unknown_transaction_type_is_flagged_and_excluded():
+def test_unknown_transaction_type_is_flagged_and_excluded(shared_db_session):
+    """Truly unknown transaction types are flagged as unknown."""
     transactions = transactions_xlsx(
         [
-            tx("15-01-2024", "Apex Bluechip Fund", "F001", "Alice Example", "BONUS ISSUE", "1000"),
+            tx("15-01-2024", "Apex Bluechip Fund", "F001", "Alice Example", "COMPLETELY UNKNOWN TYPE XYZ", "1000"),
         ]
     )
-    plan = build_preview(four_files(transactions=transactions))
+    plan = build_preview(four_files(transactions=transactions), shared_db_session)
 
     assert plan["transactions"][0]["transaction_type"] == "unknown"
     assert plan["counts"]["unknown_transactions"] == 1
@@ -274,15 +275,32 @@ def test_unknown_transaction_type_is_flagged_and_excluded():
     )
 
 
-def test_transaction_folio_not_found_is_reported():
+def test_corporate_action_transaction_type_classified(shared_db_session):
+    """Corporate actions like bonus issues are correctly classified."""
+    transactions = transactions_xlsx(
+        [
+            tx("15-01-2024", "Apex Bluechip Fund", "F001", "Alice Example", "BONUS ISSUE", "1000"),
+        ]
+    )
+    plan = build_preview(four_files(transactions=transactions), shared_db_session)
+
+    assert plan["transactions"][0]["transaction_type"] == "corporate_action"
+    assert plan["counts"]["unknown_transactions"] == 0
+    # Corporate actions should not be flagged as unknown
+    assert not any(
+        "Unknown transaction type" in item["message"] for item in plan["issues"]
+    )
+
+
+def test_transaction_folio_not_found_is_reported(shared_db_session):
     transactions = transactions_xlsx(
         [
             tx("15-01-2024", "Apex Bluechip Fund", "F999", "Alice Example", "PURCHASE", "1000"),
         ]
     )
-    plan = build_preview(four_files(transactions=transactions))
+    plan = build_preview(four_files(transactions=transactions), shared_db_session)
 
-    assert plan["transactions"][0]["match_status"] == "folio_not_found"
+    assert plan["transactions"][0]["match_status"] == "FOLIO_NOT_FOUND"
     assert plan["counts"]["transactions_unmatched"] == 1
     assert any(
         "was not found in the Folios export" in item["message"]
@@ -290,15 +308,15 @@ def test_transaction_folio_not_found_is_reported():
     )
 
 
-def test_scheme_name_mismatch_between_transactions_and_folios_is_reported():
+def test_scheme_name_mismatch_between_transactions_and_folios_is_reported(shared_db_session):
     transactions = transactions_xlsx(
         [
             tx("15-01-2024", "Different Scheme Name", "F001", "Alice Example", "PURCHASE", "1000"),
         ]
     )
-    plan = build_preview(four_files(transactions=transactions))
+    plan = build_preview(four_files(transactions=transactions), shared_db_session)
 
-    assert plan["transactions"][0]["match_status"] == "scheme_mismatch"
+    assert plan["transactions"][0]["match_status"] == "SCHEME_MISMATCH"
     assert plan["counts"]["transactions_unmatched"] == 1
     assert any(
         "does not match the Folios scheme" in item["message"]
@@ -306,7 +324,7 @@ def test_scheme_name_mismatch_between_transactions_and_folios_is_reported():
     )
 
 
-def test_folio_aum_missing_keeps_invested_amount_but_marks_return_not_available(client):
+def test_folio_aum_missing_keeps_invested_amount_but_marks_return_not_available(admin_client, viewer_client):
     folios = folios_xlsx(
         [
             (
@@ -335,7 +353,7 @@ def test_folio_aum_missing_keeps_invested_amount_but_marks_return_not_available(
             ),
         ]
     )
-    _, dashboard = preview_and_confirm(client, four_files(folios=folios))
+    _, dashboard = preview_and_confirm(admin_client, viewer_client, four_files(folios=folios))
     folio = next(
         item for item in dashboard["folios"] if item["folio_number"] == "F001"
     )
@@ -347,7 +365,7 @@ def test_folio_aum_missing_keeps_invested_amount_but_marks_return_not_available(
     assert any("Folio AUM is not available" in note for note in folio["notes"])
 
 
-def test_portfolio_current_value_missing_marks_reconciliation_not_available(client):
+def test_portfolio_current_value_missing_marks_reconciliation_not_available(admin_client, viewer_client):
     portfolio = portfolio_xlsx(
         rows=[
             ("C001", "", "Alice Example", "0", "0", "", "0", "0", "0", "0", "0", "0"),
@@ -356,7 +374,7 @@ def test_portfolio_current_value_missing_marks_reconciliation_not_available(clie
         total_current=None,
     )
     preview, dashboard = preview_and_confirm(
-        client, four_files(portfolio=portfolio)
+        admin_client, viewer_client, four_files(portfolio=portfolio)
     )
     alice = next(
         item for item in dashboard["clients"] if item["name"] == "Alice Example"
@@ -371,7 +389,7 @@ def test_portfolio_current_value_missing_marks_reconciliation_not_available(clie
     )
 
 
-def test_folio_aum_total_mismatch_creates_reconciliation_warning(client):
+def test_folio_aum_total_mismatch_creates_reconciliation_warning(admin_client, viewer_client):
     portfolio = portfolio_xlsx(
         rows=[
             ("C001", "", "Alice Example", "0", "0", "14000", "0", "0", "0", "0", "0", "0"),
@@ -380,7 +398,7 @@ def test_folio_aum_total_mismatch_creates_reconciliation_warning(client):
         total_current="21000",
     )
     _, dashboard = preview_and_confirm(
-        client, four_files(portfolio=portfolio)
+        admin_client, viewer_client, four_files(portfolio=portfolio)
     )
     alice = next(
         item for item in dashboard["clients"] if item["name"] == "Alice Example"
@@ -395,8 +413,8 @@ def test_folio_aum_total_mismatch_creates_reconciliation_warning(client):
     )
 
 
-def test_benchmark_mapping_missing_shows_not_available(client):
-    _, dashboard = preview_and_confirm(client, four_files())
+def test_benchmark_mapping_missing_shows_not_available(admin_client, viewer_client):
+    _, dashboard = preview_and_confirm(admin_client, viewer_client, four_files())
     folio = next(
         item for item in dashboard["folios"] if item["folio_number"] == "F001"
     )
@@ -407,10 +425,10 @@ def test_benchmark_mapping_missing_shows_not_available(client):
     assert folio["benchmark_difference"] is None
 
 
-def test_benchmark_level_data_missing_shows_not_available(client):
-    _, dashboard = preview_and_confirm(client, four_files())
-    review_mapping(client, "Apex Bluechip Fund", "Nifty 50 TRI")
-    dashboard = client.get("/api/v1/dashboard").json()
+def test_benchmark_level_data_missing_shows_not_available(admin_client, viewer_client):
+    _, dashboard = preview_and_confirm(admin_client, viewer_client, four_files())
+    review_mapping(admin_client, "Apex Bluechip Fund", "Nifty 50 TRI")
+    dashboard = viewer_client.get("/api/v1/dashboard").json()
     folio = next(
         item for item in dashboard["folios"] if item["folio_number"] == "F001"
     )
@@ -421,12 +439,12 @@ def test_benchmark_level_data_missing_shows_not_available(client):
     assert folio["benchmark_difference"] is None
 
 
-def test_reviewed_mapping_and_local_levels_enable_benchmark_comparison(client):
-    _, _dashboard = preview_and_confirm(client, four_files())
-    review_mapping(client, "Apex Bluechip Fund", "Nifty 50 TRI")
-    review_mapping(client, "Apex Midcap Fund", "Nifty 50 TRI")
+def test_reviewed_mapping_and_local_levels_enable_benchmark_comparison(admin_client, viewer_client):
+    _, _dashboard = preview_and_confirm(admin_client, viewer_client, four_files())
+    review_mapping(admin_client, "Apex Bluechip Fund", "Nifty 50 TRI")
+    review_mapping(admin_client, "Apex Midcap Fund", "Nifty 50 TRI")
     import_levels(
-        client,
+        admin_client,
         [
             ("Nifty 50 TRI", "2024-01-15", "100"),
             ("Nifty 50 TRI", "2025-01-15", "110"),
@@ -434,7 +452,7 @@ def test_reviewed_mapping_and_local_levels_enable_benchmark_comparison(client):
             ("Nifty 50 TRI", "2026-10-27", "130"),
         ],
     )
-    dashboard = client.get("/api/v1/dashboard").json()
+    dashboard = viewer_client.get("/api/v1/dashboard").json()
     folios = {item["folio_number"]: item for item in dashboard["folios"]}
     lump_sum = folios["F001"]
     sip = folios["F002"]
@@ -461,8 +479,8 @@ def test_reviewed_mapping_and_local_levels_enable_benchmark_comparison(client):
 def test_local_benchmark_simulation_uses_same_dated_cash_flows():
     result = simulate_benchmark(
         [
-            SignedCashFlow(date(2025, 1, 15), Decimal("-1000")),
-            SignedCashFlow(date(2025, 7, 15), Decimal("500")),
+            SignedCashFlow(date(2025, 1, 15), Decimal("-1000"), "purchase"),
+            SignedCashFlow(date(2025, 7, 15), Decimal("500"), "redemption"),
         ],
         {
             date(2025, 1, 15): Decimal("100"),
@@ -477,10 +495,10 @@ def test_local_benchmark_simulation_uses_same_dated_cash_flows():
     assert result["xirr"] is not None
 
 
-def test_headerless_portfolio_csv_uses_fixed_layout_with_warning():
+def test_headerless_portfolio_csv_uses_fixed_layout_with_warning(shared_db_session):
     files = three_files()
     files["portfolio"] = ("portfolio.csv", portfolio_csv())
-    plan = build_preview(files)
+    plan = build_preview(files, shared_db_session)
 
     assert plan["can_confirm"] is True
     assert plan["detected_columns"]["portfolio"]["headerless"] is True
@@ -490,14 +508,14 @@ def test_headerless_portfolio_csv_uses_fixed_layout_with_warning():
     assert plan["valuations"][0]["current_value"] == "15000"
 
 
-def test_headerless_portfolio_csv_with_wrong_structure_is_blocked():
+def test_headerless_portfolio_csv_with_wrong_structure_is_blocked(shared_db_session):
     rows = [
         ["Client A", "", "C001", "", "0", "0", "15000", "0", "0", "0", "0", "0", "0", "EXTRA"],
     ]
     files = three_files()
     files["portfolio"] = ("portfolio.csv", portfolio_csv(rows=rows))
     with pytest.raises(Exception) as error:
-        build_preview(files)
+        build_preview(files, shared_db_session)
     assert "more than 13 columns" in str(error.value)
 
 

@@ -15,7 +15,7 @@ import re
 import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -31,13 +31,19 @@ from mfd_dashboard.db.models import (
     ClientIdentifier,
     Folio,
     ImportIssue,
+    ImportStatus,
     PortfolioValuation,
     Scheme,
     SchemeBenchmark,
     Transaction,
     UploadBatch,
+    OrphanTransactionStatus,
+    OrphanTransactionReason,
+    QuarantinedTransaction,
+    OrphanTransactionReport,
 )
 from mfd_dashboard.ingest.config import date_formats, file_config
+from mfd_dashboard.ingest.total_row_detector import PortfolioTotalRowDetector, TotalRowDetectionResult
 from mfd_dashboard.ingest.values import (
     clean_code,
     clean_text,
@@ -47,12 +53,36 @@ from mfd_dashboard.ingest.values import (
     parse_date_value,
     parse_decimal,
 )
+from mfd_dashboard.orphan_transactions import (
+    detect_orphan_transactions,
+    create_quarantine_records,
+    check_can_confirm_with_orphans,
+    create_orphan_report,
+)
+from mfd_dashboard.duplicate_transactions import (
+    detect_duplicates_in_import,
+    detect_duplicates_against_existing,
+    check_can_confirm_with_duplicates,
+    create_duplicate_quarantine_records,
+    build_transaction_identity_key,
+    DuplicateTransactionReason,
+    normalize_amount,
+    normalize_date,
+    normalize_folio_number,
+    normalize_scheme_name,
+    normalize_client_identifier,
+)
+from mfd_dashboard.import_archive import create_import_archive
 from mfd_dashboard.ingest.xlsx import (
     FileSource,
     Table,
     WorkbookError,
     extract_report_date,
     load_table,
+)
+from mfd_dashboard.masking import (
+    validate_import_file_headers,
+    validate_no_sensitive_storage,
 )
 
 KINDS = ("clients", "folios", "portfolio", "transactions")
@@ -179,6 +209,7 @@ class ParsedFile:
     total_row_found: bool = False
     supplied: bool = True
     skip_reasons: Counter[str] = field(default_factory=Counter)
+    exact_duplicates: dict[tuple[str, ...], list[int]] = field(default_factory=dict)
 
 
 def _add_issue(
@@ -270,6 +301,18 @@ def _missing_table(kind: str) -> dict[str, Any]:
 
 
 def _parse_clients(table: Table, name: str) -> ParsedFile:
+    # Validate no unexpected sensitive columns
+    sensitive_violations = validate_import_file_headers(table, "clients")
+    for violation in sensitive_violations:
+        _add_issue(
+            [],  # Will be added to parsed.issues below
+            "clients",
+            None,
+            "SENSITIVE COLUMN",
+            violation,
+            "error",
+        )
+
     parsed = ParsedFile(
         kind="clients",
         name=name,
@@ -371,6 +414,18 @@ def _parse_clients(table: Table, name: str) -> ParsedFile:
 
 
 def _parse_folios(table: Table, name: str) -> ParsedFile:
+    # Validate no unexpected sensitive columns
+    sensitive_violations = validate_import_file_headers(table, "folios")
+    for violation in sensitive_violations:
+        _add_issue(
+            parsed.issues,
+            "folios",
+            None,
+            "SENSITIVE COLUMN",
+            violation,
+            "error",
+        )
+
     parsed = ParsedFile(
         kind="folios",
         name=name,
@@ -447,7 +502,16 @@ def _parse_folios(table: Table, name: str) -> ParsedFile:
     return parsed
 
 
+# Create a default detector instance for portfolio total row detection
+_PORTFOLIO_TOTAL_DETECTOR = PortfolioTotalRowDetector()
+
+
 def _is_total_row(row: tuple[Any, ...]) -> bool:
+    """Backward-compatible total row detection for non-portfolio files.
+    
+    This is a simplified version used for clients, folios, and transactions files.
+    For portfolio files, the full PortfolioTotalRowDetector is used.
+    """
     for value in row:
         normalized = " ".join(clean_text(value).casefold().split())
         if normalized == "total" or normalized.startswith("total "):
@@ -456,6 +520,18 @@ def _is_total_row(row: tuple[Any, ...]) -> bool:
 
 
 def _parse_portfolio(table: Table, name: str) -> ParsedFile:
+    # Validate no unexpected sensitive columns
+    sensitive_violations = validate_import_file_headers(table, "portfolio")
+    for violation in sensitive_violations:
+        _add_issue(
+            parsed.issues,
+            "portfolio",
+            None,
+            "SENSITIVE COLUMN",
+            violation,
+            "error",
+        )
+
     parsed = ParsedFile(
         kind="portfolio",
         name=name,
@@ -499,9 +575,24 @@ def _parse_portfolio(table: Table, name: str) -> ParsedFile:
         if not any(clean_text(value) for value in row):
             parsed.blank_rows += 1
             continue
-        if _is_total_row(row):
+
+        # Use the new robust total row detector
+        previous_rows = list(table.data_rows())[: parsed.rows_read - 1] if parsed.rows_read > 1 else None
+        total_result: TotalRowDetectionResult = _PORTFOLIO_TOTAL_DETECTOR.is_total_row(
+            row, table, row_number, previous_rows
+        )
+
+        if total_result.is_total:
             parsed.total_rows += 1
             parsed.total_row_found = True
+            _add_issue(
+                parsed.issues,
+                "portfolio",
+                row_number,
+                "TOTAL ROW DETECTED",
+                f"Row identified as total row: {total_result.reason} (pattern: {total_result.matched_pattern}, confidence: {total_result.confidence:.0%})",
+                "info",
+            )
             for field_name, canonical in (
                 ("BALANCE UNITS", "balance_units"),
                 ("PURCHASE VALUE", "purchase_value"),
@@ -646,6 +737,18 @@ def _parse_portfolio(table: Table, name: str) -> ParsedFile:
 
 
 def _parse_transactions(table: Table, name: str) -> ParsedFile:
+    # Validate no unexpected sensitive columns
+    sensitive_violations = validate_import_file_headers(table, "transactions")
+    for violation in sensitive_violations:
+        _add_issue(
+            parsed.issues,
+            "transactions",
+            None,
+            "SENSITIVE COLUMN",
+            violation,
+            "error",
+        )
+
     parsed = ParsedFile(
         kind="transactions",
         name=name,
@@ -664,6 +767,7 @@ def _parse_transactions(table: Table, name: str) -> ParsedFile:
 
     formats = date_formats()
     exact_rows: set[tuple[str, ...]] = set()
+    exact_duplicates: dict[tuple[str, ...], list[int]] = {}
     for row_number, row in table.data_rows():
         parsed.rows_read += 1
         if not any(clean_text(value) for value in row):
@@ -685,13 +789,15 @@ def _parse_transactions(table: Table, name: str) -> ParsedFile:
             target_scheme_name=target_scheme,
         )
 
-        # Only exact duplicate statement lines are removed.  Two legitimate SIP
-        # instalments with the same date and amount usually differ in units/nav
-        # or description, so those remain separate rows.
+        # Only exact duplicate statement lines are tracked track them for quarantine.
         duplicate_key = tuple(
             clean_text(value).casefold() for value in row
         )
         if duplicate_key in exact_rows:
+            # Track exact duplicate for duplicate quarantine
+            if duplicate_key not in exact_duplicates:
+                exact_duplicates[duplicate_key] = []
+            exact_duplicates[duplicate_key].append(row_number)
             parsed.duplicate_rows += 1
             parsed.skip_reasons["duplicate"] += 1
             _add_issue(
@@ -699,7 +805,7 @@ def _parse_transactions(table: Table, name: str) -> ParsedFile:
                 "transactions",
                 row_number,
                 "ROW",
-                "Exact duplicate transaction row skipped; the first occurrence was kept.",
+                "Exact duplicate transaction row will be quarantined as",
             )
             continue
         exact_rows.add(duplicate_key)
@@ -809,6 +915,7 @@ def _parse_transactions(table: Table, name: str) -> ParsedFile:
                 sip_reg_date=sip_reg_date,
             )
         )
+    parsed.exact_duplicates = exact_duplicates
     return parsed
 
 
@@ -1205,12 +1312,16 @@ def _client_matching_summary(
 def _build_plan(
     parsed: dict[str, ParsedFile],
     files: dict[str, tuple[str, FileSource]],
+    db: Session,
 ) -> dict[str, Any]:
     clients: list[ParsedClient] = parsed["clients"].records
     issues: list[Issue] = [
         issue for item in parsed.values() for issue in item.issues
     ]
     code_index, name_index = _client_search_indexes(clients)
+    
+    # Initialize duplicate_groups early for use in counts dictionary
+    duplicate_groups: list[dict[str, Any]] = []
 
     if not clients:
         _add_issue(
@@ -1268,7 +1379,7 @@ def _build_plan(
             name_index=name_index,
         )
         if client_ref is None:
-            match_status = "unmatched"
+            match_status = "UNMATCHED"
             _add_issue(
                 issues,
                 "folios",
@@ -1277,7 +1388,7 @@ def _build_plan(
                 f"Folio {row.folio_number} — {match_note} Marked Unmatched — needs review.",
             )
         elif matched_by == "name":
-            match_status = "name_fallback"
+            match_status = "NAME_FALLBACK"
             _add_issue(
                 issues,
                 "folios",
@@ -1287,7 +1398,7 @@ def _build_plan(
                 "info",
             )
         else:
-            match_status = "matched"
+            match_status = "MATCHED"
 
         client_key = (
             clients[client_ref].dedupe_key
@@ -1365,7 +1476,7 @@ def _build_plan(
             name_index=name_index,
         )
         if client_ref is None:
-            match_status = "unmatched"
+            match_status = "UNMATCHED"
             _add_issue(
                 issues,
                 "portfolio",
@@ -1374,7 +1485,7 @@ def _build_plan(
                 f"Portfolio row — {match_note} Marked Unmatched — needs review.",
             )
         elif matched_by == "name":
-            match_status = "name_fallback"
+            match_status = "NAME_FALLBACK"
             _add_issue(
                 issues,
                 "portfolio",
@@ -1384,7 +1495,7 @@ def _build_plan(
                 "info",
             )
         else:
-            match_status = "matched"
+            match_status = "MATCHED"
 
         client_key = (
             clients[client_ref].dedupe_key
@@ -1445,27 +1556,27 @@ def _build_plan(
         normalized_number = normalize_folio(row.folio_number)
         scheme_key = key_for_name(row.scheme_name)
         folio_ref = folio_by_key.get((normalized_number, scheme_key))
-        match_status = "matched"
+        match_status = "MATCHED"
         review_note: str | None = None
         issue_message: str | None = None
 
         if not row.folio_number:
-            match_status = "missing_folio"
+            match_status = "MISSING_FOLIO"
             issue_message = "Transaction has no folio number and was not matched to a Folios row."
         elif not row.scheme_name:
-            match_status = "missing_scheme"
+            match_status = "MISSING_SCHEME"
             issue_message = "Transaction has no scheme name and was not matched to a Folios row."
         elif folio_ref is None:
             candidates = folios_by_number.get(normalized_number, [])
             if candidates:
-                match_status = "scheme_mismatch"
+                match_status = "SCHEME_MISMATCH"
                 issue_message = (
                     f"Transaction folio {row.folio_number} was found in Folios, but the "
                     f"scheme name '{row.scheme_name}' does not match the Folios scheme. "
                     "The transaction was not matched."
                 )
             else:
-                match_status = "folio_not_found"
+                match_status = "FOLIO_NOT_FOUND"
                 issue_message = (
                     f"Transaction folio {row.folio_number} — {row.scheme_name} was not "
                     "found in the Folios export. The transaction was not matched."
@@ -1479,6 +1590,7 @@ def _build_plan(
             code_index=code_index,
             name_index=name_index,
         )
+        
         if folio_ref is not None:
             folio_client_ref = folios[folio_ref]["client_ref"]
             if (
@@ -1486,24 +1598,21 @@ def _build_plan(
                 and folio_client_ref is not None
                 and transaction_client_ref != folio_client_ref
             ):
+                # Client mismatch - do NOT keep the folio match, mark as AMBIGUOUS_MATCH
+                match_status = "AMBIGUOUS_MATCH"
                 review_note = (
                     "Transaction client does not match the client on the matched folio. "
-                    "The folio match was kept and needs review."
+                    "The transaction was not matched due to client mismatch."
                 )
-                _add_issue(
-                    issues,
-                    "transactions",
-                    row.source_row,
-                    "IWELL CODE / CLIENT NAME",
-                    review_note,
-                    "warning",
-                )
+                issue_message = review_note
+                folio_ref = None  # Unmatch the folio
             elif transaction_client_ref is None and (
                 row.iwell_code or row.iwell_code_2 or row.app_code or row.client_name
             ):
+                # Transaction has client identifiers but none matched - this is suspicious
                 review_note = (
-                    "Transaction client could not be matched to Client Details; the "
-                    "folio match was used."
+                    "Transaction client could not be matched to Client Details; "
+                    "the folio match was kept but needs review."
                 )
                 _add_issue(
                     issues,
@@ -1511,7 +1620,7 @@ def _build_plan(
                     row.source_row,
                     "IWELL CODE / CLIENT NAME",
                     f"{review_note} {transaction_client_note or ''}".strip(),
-                    "info",
+                    "warning",
                 )
 
         if issue_message:
@@ -1521,12 +1630,48 @@ def _build_plan(
                 row.source_row,
                 "FOLIO NO / SCHEME NAME",
                 issue_message,
-                "warning",
+                "warning" if match_status in ("SCHEME_MISMATCH", "FOLIO_NOT_FOUND", "MISSING_FOLIO", "MISSING_SCHEME") else "info",
             )
 
+        # Client ref must come from matched folio; if no folio match, client_ref is None
         client_ref = (
-            folios[folio_ref]["client_ref"] if folio_ref is not None else transaction_client_ref
+            folios[folio_ref]["client_ref"] if folio_ref is not None else None
         )
+        
+        # Compute transaction identity key for traceability and duplicate detection
+        identity_key = build_transaction_identity_key(
+            client_identifier=row.iwell_code or row.iwell_code_2 or row.app_code or row.client_name,
+            folio_number=row.folio_number,
+            scheme_name=row.scheme_name,
+            transaction_type=row.transaction_type,
+            transaction_date=row.transaction_date,
+            amount=row.amount,
+            units=row.units,
+            source_scheme_name=row.source_scheme_name,
+            target_scheme_name=row.target_scheme_name,
+        )
+        
+        # Compute original row hash for traceability
+        import hashlib
+        original_row_data = (
+            f"{row.source_row}|"
+            f"{row.transaction_date.isoformat() if row.transaction_date else ''}|"
+            f"{row.scheme_name or ''}|"
+            f"{row.folio_number or ''}|"
+            f"{row.transaction_type_raw or ''}|"
+            f"{_as_text(row.amount) or ''}|"
+            f"{_as_text(row.units) or ''}|"
+            f"{_as_text(row.nav) or ''}|"
+            f"{row.description or ''}|"
+            f"{row.source_scheme_name or ''}|"
+            f"{row.target_scheme_name or ''}|"
+            f"{row.iwell_code or ''}|"
+            f"{row.iwell_code_2 or ''}|"
+            f"{row.app_code or ''}|"
+            f"{row.client_name or ''}"
+        )
+        original_row_hash = hashlib.sha256(original_row_data.encode()).hexdigest()
+        
         transaction_rows.append(
             {
                 "source_row": row.source_row,
@@ -1546,6 +1691,12 @@ def _build_plan(
                 "description": row.description,
                 "source_folio_number": row.folio_number,
                 "normalized_folio_number": normalized_number,
+                "folio_number": normalized_number,
+                "scheme_name": row.scheme_name,
+                "iwell_code": row.iwell_code,
+                "iwell_code_2": row.iwell_code_2,
+                "app_code": row.app_code,
+                "client_name": row.client_name,
                 "source_iwell_code": row.iwell_code
                 or row.iwell_code_2
                 or row.app_code,
@@ -1554,6 +1705,26 @@ def _build_plan(
                 "review_note": review_note,
                 "switch_pair_key": None,
                 "switch_review_status": None,
+                # ==================== TRACEABILITY FIELDS (DI-H-004) ====================
+                "source_file": "transactions",
+                "source_sheet_name": None,  # Could be enhanced to capture sheet name
+                "original_row_hash": original_row_hash,
+                "transaction_identity_key": identity_key,
+                "import_id": None,  # Will be populated during confirm_import
+                "uploaded_at": None,  # Will be populated during confirm_import
+                "confirmed_at": None,  # Will be populated during confirm_import
+                "file_checksum": None,  # Will be populated during confirm_import
+                "duplicate_group_id": None,  # Will be populated during duplicate detection
+                "duplicate_ordinal": None,  # Will be populated during duplicate detection
+                "duplicate_status": None,  # Will be populated during duplicate detection
+                "orphan_reason": None,  # Will be populated during orphan detection
+                "orphan_status": None,  # Will be populated during orphan detection
+                "validation_errors": None,  # Will be populated if any
+                "quarantine_status": None,  # Will be populated if quarantined
+                "resolution_action": None,  # Will be populated if resolved
+                "resolved_by_user_id": None,  # Will be populated if resolved
+                "resolution_timestamp": None,  # Will be populated if resolved
+                # ==========================================================================
             }
         )
 
@@ -1651,7 +1822,7 @@ def _build_plan(
         1 for item in transaction_rows if item["transaction_type"] == "unknown"
     )
     unmatched_transactions = sum(
-        1 for item in transaction_rows if item["match_status"] != "matched"
+        1 for item in transaction_rows if item["match_status"] != "MATCHED"
     )
 
     reconciliation: list[dict[str, Any]] = []
@@ -1767,9 +1938,9 @@ def _build_plan(
             "The total row is used only for this check.",
         )
 
-    unmatched_folios = sum(1 for item in folios if item["match_status"] == "unmatched")
+    unmatched_folios = sum(1 for item in folios if item["match_status"] == "UNMATCHED")
     unmatched_portfolio = sum(
-        1 for item in valuations if item["match_status"] == "unmatched"
+        1 for item in valuations if item["match_status"] == "UNMATCHED"
     )
     all_folios_unmatched = bool(folios) and unmatched_folios == len(folios)
     all_portfolio_unmatched = bool(valuations) and unmatched_portfolio == len(valuations)
@@ -1848,6 +2019,8 @@ def _build_plan(
         "issues": len(issues),
         "errors": sum(1 for issue in issues if issue.severity == "error"),
         "warnings": sum(1 for issue in issues if issue.severity == "warning"),
+        "duplicate_transactions": sum(len(g.get("transaction_indices", [])) for g in duplicate_groups) if duplicate_groups else 0,
+        "duplicate_groups": len(duplicate_groups) if duplicate_groups else 0,
     }
 
     file_reports = _file_reports(
@@ -1883,11 +2056,168 @@ def _build_plan(
         else None
     )
 
+    # Detect orphan transactions
+    transaction_rows_with_orphans, orphan_quarantine = detect_orphan_transactions(
+        db,
+        transaction_rows,
+        folios,
+        clients,
+        schemes,
+    )
+    # Update transaction_rows with orphan detection results
+    transaction_rows = transaction_rows_with_orphans
+
+    # Build identity keys for all transactions before duplicate detection
+    for row in transaction_rows:
+        client_identifier = (
+            row.get("iwell_code")
+            or row.get("iwell_code_2")
+            or row.get("app_code")
+            or row.get("client_name")
+        )
+        folio_number = row.get("folio_number") or row.get("source_folio_number")
+        scheme_name = row.get("scheme_name")
+        transaction_type = row.get("transaction_type")
+        transaction_date = row.get("transaction_date")
+        amount = row.get("amount")
+        units = row.get("units")
+        source_scheme_name = row.get("source_scheme_name")
+        target_scheme_name = row.get("target_scheme_name")
+        
+        identity_key = build_transaction_identity_key(
+            client_identifier=client_identifier,
+            folio_number=folio_number,
+            scheme_name=scheme_name,
+            transaction_type=transaction_type,
+            transaction_date=transaction_date,
+            amount=amount,
+            units=units,
+            source_scheme_name=source_scheme_name,
+            target_scheme_name=target_scheme_name,
+        )
+        row["identity_key"] = identity_key
+    
+    # Process exact duplicates from parsing (tracked in parsed["transactions"].exact_duplicates)
+    exact_duplicates = parsed["transactions"].exact_duplicates
+    if exact_duplicates:
+        # Build a map of identity_key to row index for fast lookup
+        identity_to_indices: dict[str, list[int]] = defaultdict(list)
+        for idx, row in enumerate(transaction_rows):
+            ik = row.get("identity_key")
+            if ik:
+                identity_to_indices[ik].append(idx)
+        
+        # For each exact duplicate key, find the matching transaction and create duplicate entries
+        for exact_key, dup_row_numbers in parsed["transactions"].exact_duplicates.items():
+            # Compute the identity_key from the exact_key to find the kept row
+            # exact_key is a tuple of 16 clean_text values from the raw row
+            # The identity_key uses specific fields from the row
+            # We can find the kept row by looking for the identity_key in identity_to_indices
+            # that matches the data in exact_key
+            
+            # Extract fields from exact_key to build identity_key
+            # exact_key indices: 0=date, 1=scheme, 2=folio, 3=applicant, 4=pan, 5=txn_type, 
+            # 6=amount, 7=units, 8=nav, 9=description, 10=source_scheme, 11=target_scheme,
+            # 12=iwell_code, 13=iwell_code_2, 14=app_code, 15=sip_reg_date
+            if len(exact_key) >= 16:
+                raw_date = exact_key[0]
+                raw_scheme = exact_key[1]
+                raw_folio = exact_key[2]
+                raw_type = exact_key[5]
+                raw_amount = exact_key[6]
+                raw_units = exact_key[7]
+                raw_source_scheme = exact_key[10]
+                raw_target_scheme = exact_key[11]
+                raw_iwell = exact_key[12]
+                raw_iwell2 = exact_key[13]
+                raw_app = exact_key[14]
+                raw_client = exact_key[3]
+                
+                # Compute the identity_key the same way as in build_transaction_identity_key
+                client_identifier = normalize_client_identifier(raw_iwell or raw_iwell2 or raw_app or raw_client)
+                folio_number = normalize_folio_number(raw_folio)
+                scheme_name = normalize_scheme_name(raw_scheme)
+                transaction_type = raw_type  # Will be classified later, but use raw for matching
+                transaction_date = normalize_date(raw_date)
+                amount = normalize_amount(raw_amount)
+                units = normalize_amount(raw_units) if raw_units else None
+                
+                identity_key = build_transaction_identity_key(
+                    client_identifier=client_identifier,
+                    folio_number=folio_number,
+                    scheme_name=scheme_name,
+                    transaction_type=transaction_type,
+                    transaction_date=transaction_date,
+                    amount=amount,
+                    units=units,
+                    source_scheme_name=raw_source_scheme or None,
+                    target_scheme_name=raw_target_scheme or None,
+                )
+                
+                # Find the kept row in transaction_rows with this identity_key
+                first_occurrence_indices = identity_to_indices.get(identity_key, [])
+                if first_occurrence_indices:
+                    first_occurrence_idx = first_occurrence_indices[0]
+                    first_row = transaction_rows[first_occurrence_idx]
+                    group_id = f"DUP-{hash(identity_key or '') & 0x7FFFFFFF:08x}"
+                    
+                    # Mark the first row as part of the duplicate group
+                    first_row["is_duplicate"] = True
+                    first_row["duplicate_group_id"] = group_id
+                    first_row["duplicate_ordinal"] = 1
+                    
+                    # Create duplicate entries for each duplicate row number
+                    for dup_row_num in dup_row_numbers:
+                        dup_row = first_row.copy()
+                        dup_row["source_row"] = dup_row_num
+                        dup_row["is_duplicate"] = True
+                        dup_row["duplicate_group_id"] = group_id
+                        dup_row["duplicate_ordinal"] = len(dup_row_numbers) + 1
+                        transaction_rows.append(dup_row)
+                    
+                    # Update ordinals for all rows in this group
+                    group_indices = [i for i, row in enumerate(transaction_rows) if row.get("duplicate_group_id") == group_id]
+                    for i, idx in enumerate(group_indices):
+                        transaction_rows[idx]["duplicate_ordinal"] = i + 1
+                        transaction_rows[idx]["duplicate_group_size"] = len(group_indices)
+                    
+                    # Add to duplicate_groups for quarantine creation
+                    duplicate_groups.append({
+                        "group_id": group_id,
+                        "identity_key": identity_key,
+                        "size": len(group_indices),
+                        "transaction_indices": group_indices,
+                        "representative_row": first_row,
+                    })
+    
+    # Detect duplicate transactions within the import
+    transaction_rows, duplicate_groups = detect_duplicates_in_import(transaction_rows)
+
+    # Detect duplicates against existing snapshot transactions
+    transaction_rows = detect_duplicates_against_existing(db, transaction_rows)
+
+    # Check if can confirm (orphan transactions block confirmation unless quarantine is enabled)
+    orphan_check = check_can_confirm_with_orphans(
+        transaction_rows=transaction_rows,
+        allow_quarantine=True,  # Allow quarantine by default
+    )
+    can_confirm_orphans, orphan_error, orphan_details = orphan_check
+
+    # Check if can confirm (duplicate transactions block confirmation unless quarantine is enabled)
+    duplicate_check = check_can_confirm_with_duplicates(
+        transaction_rows=transaction_rows,
+        allow_quarantine=True,  # Allow quarantine by default
+    )
+    can_confirm_duplicates, duplicate_error, duplicate_details = duplicate_check
+
+    # Determine if we can confirm
     can_confirm = (
         parsed["portfolio"].report_date is not None
         and counts["errors"] == 0
         and len(clients) > 0
         and len(folios) > 0
+        and can_confirm_orphans
+        and can_confirm_duplicates
     )
 
     warnings = [
@@ -1930,6 +2260,15 @@ def _build_plan(
                 "severity": "info",
             }
         )
+
+    # Collect orphan transaction information
+    orphan_transactions = [t for t in transaction_rows if t.get("match_status") != "MATCHED"]
+    orphan_count = len(orphan_transactions)
+    orphan_by_reason = {}
+    for t in orphan_transactions:
+        reason = t.get("orphan_reason")
+        if reason:
+            orphan_by_reason[reason] = orphan_by_reason.get(reason, 0) + 1
 
     return {
         "import_id": uuid.uuid4().hex,
@@ -2004,10 +2343,50 @@ def _build_plan(
             }
             for item in folios[:8]
         ],
+        "orphan_transactions": {
+            "count": orphan_count,
+            "by_reason": orphan_by_reason,
+            "details": [
+                {
+                    "source_row": t.get("source_row"),
+                    "source_folio_number": t.get("source_folio_number"),
+                    "scheme_name": t.get("scheme_name"),
+                    "transaction_type": t.get("transaction_type"),
+                    "transaction_date": t.get("transaction_date"),
+                    "amount": t.get("amount"),
+                    "match_status": t.get("match_status"),
+                    "orphan_reason": t.get("orphan_reason"),
+                    "orphan_reason_detail": t.get("orphan_reason_detail"),
+                }
+                for t in orphan_transactions[:50]  # Limit to 50 in preview
+            ],
+        },
+        "duplicate_transactions": {
+            "count": sum(len(g.get("transaction_indices", [])) for g in duplicate_groups) if duplicate_groups else 0,
+            "groups": len(duplicate_groups) if duplicate_groups else 0,
+            "by_reason": {},  # Will be populated during confirmation
+            "details": [
+                {
+                    "group_id": g.get("group_id"),
+                    "identity_key": g.get("identity_key"),
+                    "size": g.get("size"),
+                    "representative": {
+                        "source_row": g.get("representative_row", {}).get("source_row"),
+                        "source_folio_number": g.get("representative_row", {}).get("source_folio_number"),
+                        "scheme_name": g.get("representative_row", {}).get("scheme_name"),
+                        "transaction_type": g.get("representative_row", {}).get("transaction_type"),
+                        "transaction_date": g.get("representative_row", {}).get("transaction_date"),
+                        "amount": g.get("representative_row", {}).get("amount"),
+                        "identity_key": g.get("identity_key"),
+                    },
+                }
+                for g in duplicate_groups[:20]  # Limit to 20 groups in preview
+            ],
+        },
     }
 
 
-def build_preview(files: dict[str, tuple[str, FileSource]]) -> dict[str, Any]:
+def build_preview(files: dict[str, tuple[str, FileSource]], db: Session) -> dict[str, Any]:
     missing = [kind for kind in REQUIRED_KINDS if kind not in files]
     if missing:
         labels = ", ".join(FILE_LABELS[kind] for kind in missing)
@@ -2028,7 +2407,7 @@ def build_preview(files: dict[str, tuple[str, FileSource]]) -> dict[str, Any]:
             detected=detected,
             supplied=False,
         )
-    return _build_plan(parsed, files)
+    return _build_plan(parsed, files, db)
 
 
 PREVIEW_HEAVY_KEYS = {
@@ -2075,8 +2454,8 @@ def public_preview(plan: dict[str, Any]) -> dict[str, Any]:
     return public
 
 
-def preview_import(files: dict[str, tuple[str, FileSource]]) -> dict[str, Any]:
-    plan = build_preview(files)
+def preview_import(files: dict[str, tuple[str, FileSource]], db: Session) -> dict[str, Any]:
+    plan = build_preview(files, db)
     PREVIEWS_DIR.mkdir(parents=True, exist_ok=True)
     path = PREVIEWS_DIR / f"{plan['import_id']}.json"
     path.write_text(
@@ -2193,74 +2572,444 @@ def _restore_scheme_benchmarks(
     return restored_count
 
 
-def confirm_import(db: Session, import_id: str) -> dict[str, Any]:
-    path, plan = _load_plan(import_id)
-    if plan.get("status") == "confirmed":
-        raise ValueError("This preview has already been confirmed.")
+def _compute_idempotency_key_hash(plan: dict[str, Any], files: dict[str, dict[str, Any]]) -> str:
+    """Compute a deterministic hash for idempotency key based on file checksums and report date.
+    
+    The hash is based ONLY on file content (checksums) and report_date, NOT on import_id,
+    so that the same files uploaded multiple times produce the same idempotency key.
+    """
+    import hashlib
+    # Sort keys to ensure deterministic hash regardless of dict order
+    parts = []
+    # Sort file kinds for deterministic order
+    for kind in sorted(files.keys()):
+        file_info = files.get(kind, {})
+        if isinstance(file_info, dict):
+            sha256 = file_info.get('sha256', 'none')
+            parts.append(f"{kind}_hash:{sha256}")
+        else:
+            parts.append(f"{kind}_hash:none")
+    parts.append(f"report_date:{plan['report_date']}")
+    key_string = "|".join(parts)
+    return hashlib.sha256(key_string.encode()).hexdigest()
+
+
+def _get_or_create_batch_for_confirm(
+    db: Session,
+    import_id: str,
+    plan: dict[str, Any],
+    report_date: date,
+    files: dict[str, dict[str, Any]],
+    counts: dict[str, Any],
+    confirmed_by: str | None = None,
+) -> tuple[UploadBatch, bool]:
+    """
+    Get or create UploadBatch for confirmation with idempotent logic.
+    
+    Returns (batch, is_new_confirmation) where is_new_confirmation is True
+    if this is the first successful confirmation, False if already confirmed.
+    
+    Idempotency logic:
+    - If import_id doesn't exist: create new batch with import_status="confirmed"
+    - If import_id exists with import_status="confirmed": return existing batch, is_new_confirmation=False
+    - If import_id exists with import_status="failed": increment attempt count, retry confirmation
+    - If import_id exists with import_status="preview": update to confirmed
+    - If import_id exists with import_status="expired": raise error
+    - If import_id exists with import_status="cancelled": raise error
+    - If import_id exists with import_status="archived": raise error (should not happen)
+    - Validate idempotency key hash matches (prevents replay with different files)
+    """
+    now = datetime.now(timezone.utc)
+    
+    # Compute idempotency key hash
+    idempotency_key_hash = _compute_idempotency_key_hash(plan, files)
+    
+    # Try to find existing batch with this import_id
+    existing_batch = db.scalar(
+        select(UploadBatch).where(UploadBatch.import_id == import_id).with_for_update()
+    )
+    
+    if existing_batch:
+        # Check import_status for idempotent behavior
+        if existing_batch.import_status == ImportStatus.CONFIRMED:
+            # Already confirmed - verify idempotency key matches
+            if existing_batch.idempotency_key_hash != idempotency_key_hash:
+                raise ValueError(
+                    f"Import {import_id} already confirmed but with different files. "
+                    f"Idempotency key mismatch. Cannot replay with different files."
+                )
+            # Already confirmed - idempotent return
+            return existing_batch, False
+        
+        if existing_batch.import_status in (ImportStatus.EXPIRED, ImportStatus.CANCELLED):
+            raise ValueError(
+                f"Import preview {import_id} has {existing_batch.import_status.lower()} "
+                f"and cannot be confirmed."
+            )
+        
+        if existing_batch.import_status == ImportStatus.FAILED:
+            # Allow retry after failure
+            existing_batch.confirmation_attempt_count += 1
+            existing_batch.last_confirmation_attempt_at = now
+            existing_batch.confirmed_by = confirmed_by
+            existing_batch.import_status = ImportStatus.CONFIRMED
+            existing_batch.confirmed_at = now
+            # Note: We'll need to re-insert data since the previous attempt failed
+            # and the snapshot was cleared. We'll fall through to re-insert.
+            # But first, clear any partial data from the failed attempt
+            _clear_snapshot(db)
+        elif existing_batch.import_status == ImportStatus.PREVIEW:
+            # Update to confirmed
+            existing_batch.import_status = ImportStatus.CONFIRMED
+            existing_batch.confirmed_at = now
+            existing_batch.confirmed_by = confirmed_by
+            existing_batch.confirmation_attempt_count += 1
+            existing_batch.last_confirmation_attempt_at = now
+            _clear_snapshot(db)
+        elif existing_batch.import_status == ImportStatus.ARCHIVED:
+            # Should not happen - archived batches are superseded
+            raise ValueError(
+                f"Import {import_id} is archived and cannot be confirmed directly."
+            )
+        else:
+            raise ValueError(f"Import {import_id} is in unexpected state: {existing_batch.import_status}")
+        
+        # Validate idempotency key matches for retries
+        if existing_batch.idempotency_key_hash and existing_batch.idempotency_key_hash != idempotency_key_hash:
+            raise ValueError(
+                f"Import {import_id} retry with different files. "
+                f"Idempotency key mismatch. Cannot replay with different files."
+            )
+        
+        # Update common fields
+        existing_batch.report_date = report_date
+        existing_batch.client_file_name = files["clients"]["name"]
+        existing_batch.folios_file_name = files["folios"]["name"]
+        existing_batch.portfolio_file_name = files["portfolio"]["name"]
+        existing_batch.client_hash = files["clients"]["sha256"]
+        existing_batch.folios_hash = files["folios"]["sha256"]
+        existing_batch.portfolio_hash = files["portfolio"]["sha256"]
+        existing_batch.transaction_file_name = (
+            files["transactions"]["name"] if files.get("transactions") else None
+        )
+        existing_batch.transaction_hash = (
+            files["transactions"]["sha256"] if files.get("transactions") else None
+        )
+        existing_batch.status = "confirmed"
+        existing_batch.client_rows = counts["client_rows"]
+        existing_batch.clients_imported = counts["clients_imported"]
+        existing_batch.folio_rows = counts["folio_rows"]
+        existing_batch.folios_imported = counts["folios_imported"]
+        existing_batch.portfolio_rows = counts["portfolio_rows"]
+        existing_batch.portfolio_imported = counts["portfolio_imported"]
+        existing_batch.transaction_rows = counts["transaction_rows"]
+        existing_batch.transactions_imported = counts["transactions_imported"]
+        existing_batch.transaction_skipped = counts["transaction_skipped"]
+        existing_batch.transactions_unmatched = counts["transactions_unmatched"]
+        existing_batch.switch_reviews = counts["switch_reviews"]
+        existing_batch.needs_review = counts["needs_review"]
+        existing_batch.unmatched_folios = counts["unmatched_folios"]
+        existing_batch.unmatched_portfolio_rows = counts["unmatched_portfolio_rows"]
+        existing_batch.reconciliation_warnings = counts["reconciliation_warnings"]
+        existing_batch.total_folio_aum = _decimal(plan.get("total_folio_aum"))
+        existing_batch.total_client_current_value = _decimal(
+            plan.get("total_client_current_value")
+        )
+        existing_batch.portfolio_total_current_value = _decimal(
+            plan.get("portfolio_total_current_value")
+        )
+        existing_batch.notes = (
+            "Four-file InvestWell snapshot with transactions."
+            if plan.get("transactions_supplied")
+            else "Three-file InvestWell snapshot; transactions not supplied."
+        )
+        
+        return existing_batch, existing_batch.import_status != ImportStatus.CONFIRMED
+    
+    # Create new batch - check idempotency key uniqueness
+    idempotency_key_hash = _compute_idempotency_key_hash(plan, files)
+    
+    # Check for existing CONFIRMED batch with same idempotency key (idempotent return)
+    existing_confirmed = db.scalar(
+        select(UploadBatch).where(
+            UploadBatch.idempotency_key_hash == idempotency_key_hash,
+            UploadBatch.import_status == ImportStatus.CONFIRMED
+        )
+    )
+    if existing_confirmed:
+        # Same files already confirmed - idempotent return
+        return existing_confirmed, False
+    
+    # Create new batch
+    batch = UploadBatch(
+        import_id=plan["import_id"],
+        client_file_name=files["clients"]["name"],
+        folios_file_name=files["folios"]["name"],
+        portfolio_file_name=files["portfolio"]["name"],
+        client_hash=files["clients"]["sha256"],
+        folios_hash=files["folios"]["sha256"],
+        portfolio_hash=files["portfolio"]["sha256"],
+        transaction_file_name=(
+            files["transactions"]["name"]
+            if files.get("transactions")
+            else None
+        ),
+        transaction_hash=(
+            files["transactions"]["sha256"]
+            if files.get("transactions")
+            else None
+        ),
+        report_date=report_date,
+        status="confirmed",
+        import_status=ImportStatus.CONFIRMED,
+        confirmed_at=now,
+        confirmed_by=confirmed_by,
+        confirmation_attempt_count=1,
+        last_confirmation_attempt_at=now,
+        client_rows=counts["client_rows"],
+        clients_imported=counts["clients_imported"],
+        folio_rows=counts["folio_rows"],
+        folios_imported=counts["folios_imported"],
+        portfolio_rows=counts["portfolio_rows"],
+        portfolio_imported=counts["portfolio_imported"],
+        transaction_rows=counts["transaction_rows"],
+        transactions_imported=counts["transactions_imported"],
+        transaction_skipped=counts["transaction_skipped"],
+        transactions_unmatched=counts["transactions_unmatched"],
+        switch_reviews=counts["switch_reviews"],
+        needs_review=counts["needs_review"],
+        unmatched_folios=counts["unmatched_folios"],
+        unmatched_portfolio_rows=counts["unmatched_portfolio_rows"],
+        reconciliation_warnings=counts["reconciliation_warnings"],
+        total_folio_aum=_decimal(plan.get("total_folio_aum")),
+        total_client_current_value=_decimal(
+            plan.get("total_client_current_value")
+        ),
+        portfolio_total_current_value=_decimal(
+            plan.get("portfolio_total_current_value")
+        ),
+        notes=(
+            "Four-file InvestWell snapshot with transactions."
+            if plan.get("transactions_supplied")
+            else "Three-file InvestWell snapshot; transactions not supplied."
+        ),
+        idempotency_key_hash=idempotency_key_hash,
+    )
+    db.add(batch)
+    db.flush()
+    return batch, True
+
+
+def confirm_import(db: Session, import_id: str, confirmed_by: str | None = None) -> dict[str, Any]:
+    try:
+        path, plan = _load_plan(import_id)
+    except FileNotFoundError:
+        return {"status": "EXPIRED", "message": f"Import preview {import_id} not found or already confirmed."}
+    
+    # Check if preview is expired (older than 7 days) before proceeding
+    created_at = datetime.fromisoformat(plan["created_at"])
+    if datetime.now(timezone.utc) - created_at > timedelta(days=7):
+        # Mark as expired
+        existing_batch = db.scalar(
+            select(UploadBatch).where(UploadBatch.import_id == import_id)
+        )
+        if existing_batch:
+            existing_batch.import_status = ImportStatus.EXPIRED
+            db.commit()
+        return {"status": "EXPIRED", "message": f"Import preview {import_id} has expired (older than 7 days)."}
+    
+    # Run full duplicate detection (within import + against existing snapshots) before confirming
+    if "transactions" in plan:
+        from mfd_dashboard.duplicate_transactions import (
+            detect_duplicates_in_import,
+            detect_duplicates_against_existing,
+            check_can_confirm_with_duplicates,
+        )
+        
+        # Run duplicate detection within the import
+        transaction_rows = plan.get("transactions", [])
+        transaction_rows, duplicate_groups = detect_duplicates_in_import(transaction_rows)
+        
+        # Detect duplicates against existing confirmed snapshots
+        transaction_rows = detect_duplicates_against_existing(db, transaction_rows)
+        
+        # Update plan with duplicate detection results
+        plan["transactions"] = transaction_rows
+        
+        # Build duplicate_transactions.details structure for quarantine creation
+        duplicate_groups_for_plan = []
+        for group in duplicate_groups:
+            group_detail = {
+                "group_id": group["group_id"],
+                "identity_key": group["identity_key"],
+                "size": group["size"],
+                "transaction_indices": group["transaction_indices"],
+                "representative_row": group["representative_row"],
+            }
+            # Also update the plan's transactions with duplicate info
+            for idx in group["transaction_indices"]:
+                if idx < len(plan.get("transactions", [])):
+                    # The transaction rows already have duplicate_ordinal set by detect_duplicates_in_import
+                    existing_ordinal = plan["transactions"][idx].get("duplicate_ordinal", 1)
+                    plan["transactions"][idx].update({
+                        "is_duplicate": True,
+                        "duplicate_group_id": group["group_id"],
+                        "duplicate_ordinal": existing_ordinal,
+                        "duplicate_group_size": group["size"],
+                    })
+        
+        # Build duplicate_transactions.details for the plan
+        plan["duplicate_transactions"] = {
+            "count": sum(len(g.get("transaction_indices", [])) for g in duplicate_groups),
+            "groups": len(duplicate_groups),
+            "details": [
+                {
+                    "group_id": g["group_id"],
+                    "identity_key": g["identity_key"],
+                    "size": g["size"],
+                    "transaction_indices": g["transaction_indices"],
+                }
+                for g in duplicate_groups
+            ],
+        }
+        
+        # Re-check can_confirm after duplicate detection
+        from mfd_dashboard.duplicate_transactions import check_can_confirm_with_duplicates
+        duplicate_check = check_can_confirm_with_duplicates(
+            transaction_rows=plan["transactions"],
+            allow_quarantine=True,
+        )
+        can_confirm_duplicates, duplicate_error, duplicate_details = duplicate_check
+        if not can_confirm_duplicates:
+            plan["can_confirm"] = False
+            # Add duplicate error to issues
+            for dup in duplicate_details:
+                plan.setdefault("issues", []).append({
+                    "file_type": "transactions",
+                    "row_number": dup.get("source_row"),
+                    "field": "duplicate",
+                    "message": f"Duplicate transaction detected: {dup.get('scheme_name')} on {dup.get('transaction_date')} for {dup.get('amount')}",
+                    "severity": "error",
+                })
+    
+    # Check if plan can be confirmed
     if not plan.get("can_confirm"):
+        # Update batch status to failed if it exists
+        existing_batch = db.scalar(
+            select(UploadBatch).where(UploadBatch.import_id == import_id)
+        )
+        if existing_batch:
+            existing_batch.import_status = ImportStatus.FAILED
+            existing_batch.last_confirmation_attempt_at = datetime.now(timezone.utc)
+            existing_batch.confirmation_attempt_count += 1
+            db.commit()
         raise ValueError("The preview has errors and cannot be confirmed.")
+
+    # Check if preview is expired (older than 7 days)
+    created_at = datetime.fromisoformat(plan["created_at"])
+    if datetime.now(timezone.utc) - created_at > timedelta(days=7):
+        # Mark as expired
+        existing_batch = db.scalar(
+            select(UploadBatch).where(UploadBatch.import_id == import_id)
+        )
+        if existing_batch:
+            existing_batch.import_status = ImportStatus.EXPIRED
+            db.commit()
+        raise ValueError(f"Import preview {import_id} has expired (older than 7 days).")
 
     report_date = date.fromisoformat(plan["report_date"])
     files = plan["files"]
     counts = plan["counts"]
 
+    # Archive current snapshot if there's an active confirmed batch that will be replaced
+    # Find the latest confirmed batch (if any) that will be replaced by this import
+    current_batch = db.scalar(
+        select(UploadBatch)
+        .where(UploadBatch.import_status == ImportStatus.CONFIRMED)
+        .order_by(UploadBatch.confirmed_at.desc())
+        .limit(1)
+    )
+    
+    # Check if the import being confirmed is different from the current one
+    # (either no current batch, or different import_id)
+    should_archive = current_batch and current_batch.import_id != import_id
+    
+    # Archive the previous snapshot BEFORE creating the new batch
+    # This avoids UNIQUE constraint conflicts on report_date for confirmed batches
+    if should_archive:
+        from mfd_dashboard.import_archive import create_import_archive
+        # Archive the old batch first to free up the report_date for the new confirmed batch
+        create_import_archive(db, current_batch, superseded_by_batch=None)
+        # Mark the archived batch as archived AND clear idempotency key
+        # so that a new batch with the same file content can be created
+        current_batch.import_status = ImportStatus.ARCHIVED
+        current_batch.idempotency_key_hash = None
+        db.flush()
+    
     # Preserve all scheme benchmark mappings before clearing snapshot
     preserved_mappings = _preserve_scheme_benchmarks(db)
 
+    # Get or create batch with idempotent logic
     try:
-        _clear_snapshot(db)
-
-        batch = UploadBatch(
-            import_id=plan["import_id"],
-            client_file_name=files["clients"]["name"],
-            folios_file_name=files["folios"]["name"],
-            portfolio_file_name=files["portfolio"]["name"],
-            client_hash=files["clients"]["sha256"],
-            folios_hash=files["folios"]["sha256"],
-            portfolio_hash=files["portfolio"]["sha256"],
-            transaction_file_name=(
-                files["transactions"]["name"]
-                if files.get("transactions")
-                else None
-            ),
-            transaction_hash=(
-                files["transactions"]["sha256"]
-                if files.get("transactions")
-                else None
-            ),
+        batch, is_new_confirmation = _get_or_create_batch_for_confirm(
+            db=db,
+            import_id=import_id,
+            plan=plan,
             report_date=report_date,
-            status="confirmed",
-            client_rows=counts["client_rows"],
-            clients_imported=counts["clients_imported"],
-            folio_rows=counts["folio_rows"],
-            folios_imported=counts["folios_imported"],
-            portfolio_rows=counts["portfolio_rows"],
-            portfolio_imported=counts["portfolio_imported"],
-            transaction_rows=counts["transaction_rows"],
-            transactions_imported=counts["transactions_imported"],
-            transaction_skipped=counts["transaction_skipped"],
-            transactions_unmatched=counts["transactions_unmatched"],
-            switch_reviews=counts["switch_reviews"],
-            needs_review=counts["needs_review"],
-            unmatched_folios=counts["unmatched_folios"],
-            unmatched_portfolio_rows=counts["unmatched_portfolio_rows"],
-            reconciliation_warnings=counts["reconciliation_warnings"],
-            total_folio_aum=_decimal(plan.get("total_folio_aum")),
-            total_client_current_value=_decimal(
-                plan.get("total_client_current_value")
-            ),
-            portfolio_total_current_value=_decimal(
-                plan.get("portfolio_total_current_value")
-            ),
-            notes=(
-                "Four-file InvestWell snapshot with transactions."
-                if plan.get("transactions_supplied")
-                else "Three-file InvestWell snapshot; transactions not supplied."
-            ),
+            files=files,
+            counts=counts,
+            confirmed_by=confirmed_by,
         )
-        db.add(batch)
-        db.flush()
+    except ValueError as exc:
+        error_msg = str(exc)
+        if "expired" in error_msg.lower():
+            return {"status": "EXPIRED", "message": error_msg}
+        elif "cancelled" in error_msg.lower():
+            return {"status": "CANCELLED", "message": error_msg}
+        elif "archived" in error_msg.lower():
+            return {"status": "ARCHIVED", "message": error_msg}
+        elif "idempotency key mismatch" in error_msg.lower():
+            return {"status": "CONFLICT", "message": error_msg}
+        elif "expired" in error_msg.lower():
+            return {"status": "EXPIRED", "message": error_msg}
+        raise
 
+    # If not a new confirmation, return existing data without re-inserting
+    if not is_new_confirmation:
+        # Already confirmed - return existing data for idempotent behavior
+        return {
+            "status": "ALREADY_CONFIRMED",
+            "import_id": plan["import_id"],
+            "batch_id": batch.id,
+            "report_date": report_date.isoformat(),
+            "imported": {
+                "clients": counts["clients_imported"],
+                "folios": counts["folios_imported"],
+                "portfolio_rows": counts["portfolio_imported"],
+                "transactions": counts["transactions_imported"],
+                "schemes": counts["schemes"],
+                "needs_review": counts["needs_review"],
+                "switch_pairs": counts["switch_pairs"],
+                "switch_reviews": counts["switch_reviews"],
+            },
+            "skipped": {
+                "clients": counts["clients_skipped"],
+                "folios": counts["folios_skipped"],
+                "portfolio_rows": counts["portfolio_skipped"],
+                "transactions": counts["transaction_skipped"],
+            },
+            "unmatched": {
+                "folios": counts["unmatched_folios"],
+                "portfolio_rows": counts["unmatched_portfolio_rows"],
+                "transactions": counts["transactions_unmatched"],
+            },
+            "reconciliation_warnings": counts["reconciliation_warnings"],
+            "issues": counts["issues"],
+            "warnings": plan.get("warnings", []),
+        }
+
+    # New confirmation - insert data
+    try:
         client_rows: list[Client] = []
         for item in plan["clients"]:
             client = Client(
@@ -2315,12 +3064,19 @@ def confirm_import(db: Session, import_id: str) -> dict[str, Any]:
 
         schemes: dict[str, Scheme] = {}
         for item in plan["schemes"]:
-            scheme = Scheme(
-                name=item["name"],
-                name_key=item["name_key"],
-                normalized_name=item["normalized_name"],
+            # Look up existing scheme by name_key first (idempotent re-import)
+            existing_scheme = db.scalar(
+                select(Scheme).where(Scheme.name_key == item["name_key"])
             )
-            db.add(scheme)
+            if existing_scheme:
+                scheme = existing_scheme
+            else:
+                scheme = Scheme(
+                    name=item["name"],
+                    name_key=item["name_key"],
+                    normalized_name=item["normalized_name"],
+                )
+                db.add(scheme)
             schemes[item["name_key"]] = scheme
         db.flush()
 
@@ -2371,28 +3127,161 @@ def confirm_import(db: Session, import_id: str) -> dict[str, Any]:
                 else None
             )
             scheme = schemes[item["scheme_key"]]
-            folio = Folio(
-                batch_id=batch.id,
-                client_id=client.id if client else None,
-                scheme_id=scheme.id,
-                folio_number=item["folio_number"],
-                normalized_folio_number=item["normalized_folio_number"],
-                folio_type=item.get("folio_type"),
-                units=_decimal(item.get("units")),
-                aum=_decimal(item.get("aum")),
-                value_date=report_date,
-                match_status=item["match_status"],
-                match_note=item.get("match_note"),
-                source_client_name=item.get("source_client_name"),
-                source_iwell_code=item.get("source_iwell_code"),
-                source_row=item.get("source_row"),
-                dedupe_key=item["dedupe_key"],
+            dedupe_key = item["dedupe_key"]
+            
+            # Idempotent: check for existing folio with same dedupe_key (re-import)
+            existing_folio = db.scalar(
+                select(Folio).where(Folio.dedupe_key == dedupe_key)
             )
-            db.add(folio)
+            if existing_folio:
+                # Update existing folio
+                existing_folio.batch_id = batch.id
+                existing_folio.client_id = client.id if client else None
+                existing_folio.scheme_id = scheme.id
+                existing_folio.folio_number = item["folio_number"]
+                existing_folio.normalized_folio_number = item["normalized_folio_number"]
+                existing_folio.folio_type = item.get("folio_type")
+                existing_folio.units = _decimal(item.get("units"))
+                existing_folio.aum = _decimal(item.get("aum"))
+                existing_folio.value_date = report_date
+                existing_folio.match_status = item["match_status"]
+                existing_folio.match_note = item.get("match_note")
+                existing_folio.source_client_name = item.get("source_client_name")
+                existing_folio.source_iwell_code = item.get("source_iwell_code")
+                existing_folio.source_row = item.get("source_row")
+                folio = existing_folio
+            else:
+                folio = Folio(
+                    batch_id=batch.id,
+                    client_id=client.id if client else None,
+                    scheme_id=scheme.id,
+                    folio_number=item["folio_number"],
+                    normalized_folio_number=item["normalized_folio_number"],
+                    folio_type=item.get("folio_type"),
+                    units=_decimal(item.get("units")),
+                    aum=_decimal(item.get("aum")),
+                    value_date=report_date,
+                    match_status=item["match_status"],
+                    match_note=item.get("match_note"),
+                    source_client_name=item.get("source_client_name"),
+                    source_iwell_code=item.get("source_iwell_code"),
+                    source_row=item.get("source_row"),
+                    dedupe_key=item["dedupe_key"],
+                )
+                db.add(folio)
             folio_rows.append(folio)
         db.flush()
 
+        # Create quarantine records for orphan transactions before inserting transactions
+        orphan_transactions = [t for t in plan.get("transactions", []) if t.get("match_status") != "MATCHED"]
+        if orphan_transactions:
+            from mfd_dashboard.orphan_transactions import create_quarantine_records
+            quarantine_records = []
+            for t in orphan_transactions:
+                from mfd_dashboard.db.models import QuarantinedTransaction, OrphanTransactionStatus, OrphanTransactionReason
+                q = QuarantinedTransaction(
+                    batch_id=batch.id,
+                    source_row=t.get("source_row"),
+                    source_folio_number=t.get("source_folio_number"),
+                    normalized_folio_number=t.get("normalized_folio_number"),
+                    scheme_name=t.get("scheme_name"),
+                    transaction_type_raw=t.get("transaction_type_raw"),
+                    transaction_type=t.get("transaction_type"),
+                    transaction_date=(
+                        date.fromisoformat(t["transaction_date"])
+                        if t.get("transaction_date")
+                        else None
+                    ),
+                    amount=_decimal(t.get("amount")),
+                    units=_decimal(t.get("units")),
+                    nav=_decimal(t.get("nav")),
+                    source_scheme_name=t.get("source_scheme_name"),
+                    target_scheme_name=t.get("target_scheme_name"),
+                    description=t.get("description"),
+                    source_iwell_code=t.get("source_iwell_code"),
+                    source_client_name=t.get("source_client_name"),
+                    matched_client_id=None,
+                    matched_folio_id=None,
+                    reason=OrphanTransactionReason(t.get("orphan_reason")) if t.get("orphan_reason") else OrphanTransactionReason.MISSING_FOLIO,
+                    status=OrphanTransactionStatus.QUARANTINED,
+                    reason_detail=t.get("orphan_reason_detail"),
+                )
+                db.add(q)
+            db.flush()
+
+        # Create quarantine records for duplicate transactions
+        duplicate_transactions = [t for t in plan.get("transactions", []) if t.get("is_duplicate")]
+        if duplicate_transactions:
+            from mfd_dashboard.duplicate_transactions import create_duplicate_quarantine_records
+            from mfd_dashboard.db.models import DuplicateTransactionGroup, DuplicateTransactionStatus
+            # Reconstruct duplicate_groups from plan
+            duplicate_groups = []
+            if "duplicate_transactions" in plan and "details" in plan["duplicate_transactions"]:
+                for group_detail in plan["duplicate_transactions"]["details"]:
+                    group_id = group_detail.get("group_id")
+                    if group_id:
+                        # Find all transactions in this group
+                        group_transactions = [
+                            t for t in plan.get("transactions", [])
+                            if t.get("duplicate_group_id") == group_id
+                        ]
+                        if group_transactions:
+                            duplicate_groups.append({
+                                "group_id": group_id,
+                                "identity_key": group_detail.get("identity_key"),
+                                "size": group_detail.get("size"),
+                                "transaction_indices": [
+                                    plan.get("transactions", []).index(t) 
+                                    for t in group_transactions
+                                ],
+                                "representative_row": group_transactions[0] if group_transactions else None,
+                            })
+                            # Create the group record in the database if it doesn't exist
+                            existing_group = db.scalar(
+                                select(DuplicateTransactionGroup).where(
+                                    DuplicateTransactionGroup.group_id == group_id
+                                )
+                            )
+                            if not existing_group:
+                                group_record = DuplicateTransactionGroup(
+                                    batch_id=batch.id,
+                                    group_id=group_id,
+                                    identity_key=group_detail.get("identity_key"),
+                                    size=group_detail.get("size"),
+                                    status=DuplicateTransactionStatus.DETECTED,
+                                )
+                                db.add(group_record)
+            db.flush()  # Flush to ensure group records are persisted
+            from mfd_dashboard.duplicate_transactions import create_duplicate_quarantine_records
+            duplicate_quarantine_records = create_duplicate_quarantine_records(
+                db, batch.id, duplicate_groups, plan.get("transactions", [])
+            )
+            for record in duplicate_quarantine_records:
+                db.add(record)
+            db.flush()
+
         for item in plan.get("transactions", []):
+            # Skip duplicate transactions that should be quarantined
+            # For within-import duplicates: keep the first (ordinal == 1), quarantine the rest
+            # For duplicates against existing: quarantine all
+            is_duplicate = item.get("is_duplicate", False)
+            duplicate_against_existing = item.get("duplicate_against_existing", False)
+            duplicate_ordinal = item.get("duplicate_ordinal", 1)
+            
+            should_quarantine = False
+            if is_duplicate:
+                if duplicate_against_existing:
+                    # All duplicates against existing snapshots are quarantined
+                    should_quarantine = True
+                elif duplicate_ordinal > 1:
+                    # For within-import duplicates, only quarantine ordinal > 1 (keep the first)
+                    should_quarantine = True
+                else:
+                    # First in group (ordinal == 1) for within-import duplicates - keep it
+                    should_quarantine = False
+            
+            if should_quarantine:
+                continue
             folio = (
                 folio_rows[item["folio_ref"]]
                 if item.get("folio_ref") is not None
@@ -2437,6 +3326,26 @@ def confirm_import(db: Session, import_id: str) -> dict[str, Any]:
                     review_note=item.get("review_note"),
                     switch_pair_key=item.get("switch_pair_key"),
                     source_row=item.get("source_row"),
+                    # ==================== TRACEABILITY FIELDS (DI-H-004) ====================
+                    source_file=item.get("source_file", "transactions"),
+                    source_sheet_name=item.get("source_sheet_name"),
+                    import_id=batch.import_id,
+                    uploaded_at=batch.uploaded_at,
+                    confirmed_at=batch.confirmed_at,
+                    file_checksum=batch.transaction_hash,
+                    original_row_hash=item.get("original_row_hash"),
+                    transaction_identity_key=item.get("transaction_identity_key"),
+                    duplicate_group_id=item.get("duplicate_group_id"),
+                    duplicate_ordinal=item.get("duplicate_ordinal"),
+                    duplicate_status=item.get("duplicate_status"),
+                    orphan_reason=item.get("orphan_reason"),
+                    orphan_status=item.get("orphan_status"),
+                    validation_errors=item.get("validation_errors"),
+                    quarantine_status=item.get("quarantine_status"),
+                    resolution_action=item.get("resolution_action"),
+                    resolved_by_user_id=item.get("resolved_by_user_id"),
+                    resolution_timestamp=item.get("resolution_timestamp"),
+                    # ==========================================================================
                 )
             )
 
@@ -2446,28 +3355,54 @@ def confirm_import(db: Session, import_id: str) -> dict[str, Any]:
                 if item.get("client_ref") is not None
                 else None
             )
-            db.add(
-                PortfolioValuation(
-                    batch_id=batch.id,
-                    client_id=client.id if client else None,
-                    valuation_date=report_date,
-                    balance_units=_decimal(item.get("balance_units")),
-                    purchase_value=_decimal(item.get("purchase_value")),
-                    current_value=_decimal(item.get("current_value")),
-                    one_day_change=_decimal(item.get("one_day_change")),
-                    dividend=_decimal(item.get("dividend")),
-                    avg_holding_days=item.get("avg_holding_days"),
-                    gain=_decimal(item.get("gain")),
-                    absolute_return=_decimal(item.get("absolute_return")),
-                    cagr=_decimal(item.get("cagr")),
-                    match_status=item["match_status"],
-                    match_note=item.get("match_note"),
-                    source_client_name=item.get("source_client_name"),
-                    source_iwell_code=item.get("source_iwell_code"),
-                    source_row=item.get("source_row"),
-                    dedupe_key=item["dedupe_key"],
-                )
+            dedupe_key = item["dedupe_key"]
+            
+            # Idempotent: check for existing valuation with same dedupe_key (re-import)
+            existing_valuation = db.scalar(
+                select(PortfolioValuation).where(PortfolioValuation.dedupe_key == dedupe_key)
             )
+            if existing_valuation:
+                # Update existing valuation
+                existing_valuation.batch_id = batch.id
+                existing_valuation.client_id = client.id if client else None
+                existing_valuation.valuation_date = report_date
+                existing_valuation.balance_units = _decimal(item.get("balance_units"))
+                existing_valuation.purchase_value = _decimal(item.get("purchase_value"))
+                existing_valuation.current_value = _decimal(item.get("current_value"))
+                existing_valuation.one_day_change = _decimal(item.get("one_day_change"))
+                existing_valuation.dividend = _decimal(item.get("dividend"))
+                existing_valuation.avg_holding_days = item.get("avg_holding_days")
+                existing_valuation.gain = _decimal(item.get("gain"))
+                existing_valuation.absolute_return = _decimal(item.get("absolute_return"))
+                existing_valuation.cagr = _decimal(item.get("cagr"))
+                existing_valuation.match_status = item["match_status"]
+                existing_valuation.match_note = item.get("match_note")
+                existing_valuation.source_client_name = item.get("source_client_name")
+                existing_valuation.source_iwell_code = item.get("source_iwell_code")
+                existing_valuation.source_row = item.get("source_row")
+            else:
+                db.add(
+                    PortfolioValuation(
+                        batch_id=batch.id,
+                        client_id=client.id if client else None,
+                        valuation_date=report_date,
+                        balance_units=_decimal(item.get("balance_units")),
+                        purchase_value=_decimal(item.get("purchase_value")),
+                        current_value=_decimal(item.get("current_value")),
+                        one_day_change=_decimal(item.get("one_day_change")),
+                        dividend=_decimal(item.get("dividend")),
+                        avg_holding_days=item.get("avg_holding_days"),
+                        gain=_decimal(item.get("gain")),
+                        absolute_return=_decimal(item.get("absolute_return")),
+                        cagr=_decimal(item.get("cagr")),
+                        match_status=item["match_status"],
+                        match_note=item.get("match_note"),
+                        source_client_name=item.get("source_client_name"),
+                        source_iwell_code=item.get("source_iwell_code"),
+                        source_row=item.get("source_row"),
+                        dedupe_key=item["dedupe_key"],
+                    )
+                )
 
         for item in plan["issues"]:
             db.add(
@@ -2490,6 +3425,7 @@ def confirm_import(db: Session, import_id: str) -> dict[str, Any]:
         raise
 
     return {
+        "status": "SUCCESS",
         "import_id": plan["import_id"],
         "batch_id": batch.id,
         "report_date": report_date.isoformat(),

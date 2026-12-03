@@ -19,9 +19,14 @@ from mfd_dashboard.calculations import (
 )
 from mfd_dashboard.db.models import (
     Client,
+    DuplicateTransactionRecord,
+    DuplicateTransactionStatus,
     Folio,
     ImportIssue,
+    OrphanTransactionStatus,
     PortfolioValuation,
+    QuarantinedTransaction,
+    OrphanTransactionStatus,
     Scheme,
     SchemeBenchmark,
     Transaction,
@@ -145,9 +150,55 @@ def get_dashboard(db: Session) -> dict[str, Any]:
         item.scheme_id: item
         for item in db.scalars(select(SchemeBenchmark)).all()
     }
+    # Get IDs of transactions that are quarantined (orphan or duplicate) and should be excluded from calculations
+    quarantined_source_rows = set()
+    duplicate_source_rows = set()
+    
+    # Get quarantined transaction source rows (orphan transactions)
+    quarantined_rows = db.scalars(
+        select(QuarantinedTransaction.source_row)
+        .where(
+            QuarantinedTransaction.batch_id == batch.id,
+            QuarantinedTransaction.source_row.is_not(None),
+            QuarantinedTransaction.status.in_([
+                OrphanTransactionStatus.DETECTED,
+                OrphanTransactionStatus.QUARANTINED,
+            ])
+        )
+    ).all()
+    quarantined_source_rows.update(r for r in quarantined_rows if r is not None)
+    
+    # Get duplicate transaction source rows (only those that should be quarantined)
+    # For within-import duplicates: exclude only ordinal_in_group > 1 (keep the first)
+    # For duplicates against existing snapshots: exclude all
+    from mfd_dashboard.db.models import DuplicateTransactionReason
+    duplicate_rows = db.scalars(
+        select(DuplicateTransactionRecord.source_row)
+        .where(
+            DuplicateTransactionRecord.batch_id == batch.id,
+            DuplicateTransactionRecord.source_row.is_not(None),
+            DuplicateTransactionRecord.status.in_([
+                "detected",
+                "quarantined",
+            ]),
+            # Exclude: all against-existing duplicates, or within-import with ordinal > 1
+            (DuplicateTransactionRecord.reason == DuplicateTransactionReason.DUPLICATE_AGAINST_EXISTING_SNAPSHOT) |
+            (
+                (DuplicateTransactionRecord.reason == DuplicateTransactionReason.DUPLICATE_WITHIN_IMPORT) &
+                (DuplicateTransactionRecord.ordinal_in_group > 1)
+            )
+        )
+    ).all()
+    duplicate_source_rows.update(r for r in duplicate_rows if r is not None)
+    
+    excluded_source_rows = quarantined_source_rows | duplicate_source_rows
+    
     transactions = db.scalars(
         select(Transaction)
-        .where(Transaction.batch_id == batch.id)
+        .where(
+            Transaction.batch_id == batch.id,
+            Transaction.source_row.not_in(excluded_source_rows) if excluded_source_rows else True
+        )
         .order_by(Transaction.transaction_date, Transaction.id)
     ).all()
     benchmark_levels = load_benchmark_levels(db)
@@ -331,111 +382,128 @@ def get_dashboard(db: Session) -> dict[str, Any]:
         if benchmark_name in {"", "Other / Unmapped"}:
             benchmark_comparison_status = "mapping_missing"
             benchmark_note = "No reviewed benchmark mapping is available."
-        elif benchmark_status != "reviewed":
-            benchmark_comparison_status = "mapping_needs_review"
-            benchmark_note = (
-                "The benchmark mapping is automatic and needs review before a "
-                "comparison can be shown."
-            )
+            tri_coverage = None
         elif not dated_transactions:
             benchmark_comparison_status = "no_transactions"
             benchmark_note = "No transaction cash flows are available for benchmark comparison."
+            tri_coverage = None
         else:
             levels = benchmark_levels.get(normalize_header(benchmark_name), {})
-            valid_flows = [
-                item
-                for item in dated_transactions
-                if item.flow_date is not None
-                and item.amount is not None
-                and item.amount != 0
-            ]
-            gross_flows = [
-                item
-                for item in valid_flows
-                if item.kind in {"purchase", "sip", "switch_in"}
-            ]
-            outflow_flows = [
-                item
-                for item in valid_flows
-                if item.kind in {"redemption", "switch_out"}
-            ]
-            is_lump_sum = (
-                len(gross_flows) == 1
-                and gross_flows[0].kind == "purchase"
-                and not outflow_flows
-            )
-            if not levels:
-                required_dates = (
-                    {gross_flows[0].flow_date, valuation_date}
-                    if is_lump_sum
-                    else {
-                        item.flow_date
-                        for item in valid_flows
-                        if item.flow_date is not None
-                    }
-                    | {valuation_date}
-                )
-                benchmark_missing_dates = sorted(required_dates)
-                benchmark_comparison_status = "levels_missing"
+            
+            # Check mapping status first - if needs_review, we flag it regardless of TRI availability
+            if benchmark_status != "reviewed":
+                benchmark_comparison_status = "mapping_needs_review"
                 benchmark_note = (
-                    f"No local benchmark levels are imported for {benchmark_name}."
+                    "The benchmark mapping is automatic and needs review before a "
+                    "comparison can be shown."
                 )
-            elif is_lump_sum:
-                comparison_method = "point_to_point"
-                benchmark_return_type = "absolute"
-                folio_comparison_return = metrics["absolute_return"]
-                result = point_to_point_return(
-                    levels,
-                    gross_flows[0].flow_date,
-                    valuation_date,
-                )
-                benchmark_return = result.get("return")
-                benchmark_note = result.get("message")
-                benchmark_missing_dates = result.get("missing_dates", [])
-                if result.get("status") != "available":
-                    benchmark_comparison_status = "levels_missing"
-                elif folio_comparison_return is None:
-                    benchmark_comparison_status = "folio_return_unavailable"
-                    benchmark_note = (
-                        "The folio absolute return is unavailable, so a comparison "
-                        "cannot be shown."
-                    )
-                else:
-                    benchmark_comparison_status = "available"
-                    benchmark_difference = (
-                        folio_comparison_return - benchmark_return
-                    )
+                tri_coverage = None
             else:
-                comparison_method = "cash_flow_xirr"
-                benchmark_return_type = "xirr"
-                folio_comparison_return = metrics["xirr"]
-                result = simulate_benchmark(
-                    metrics["cash_flows"], levels, valuation_date
+                # Mapping is reviewed - proceed with TRI check
+                levels = benchmark_levels.get(normalize_header(benchmark_name), {})
+                
+                # Compute flows and lump sum status first (needed for both branches)
+                valid_flows = [
+                    item
+                    for item in dated_transactions
+                    if item.flow_date is not None
+                    and item.amount is not None
+                    and item.amount != 0
+                ]
+                gross_flows = [
+                    item
+                    for item in valid_flows
+                    if item.kind in {"purchase", "sip", "switch_in"}
+                ]
+                outflow_flows = [
+                    item
+                    for item in valid_flows
+                    if item.kind in {"redemption", "switch_out"}
+                ]
+                is_lump_sum = (
+                    len(gross_flows) == 1
+                    and gross_flows[0].kind == "purchase"
+                    and not outflow_flows
                 )
-                benchmark_return = result.get("xirr")
-                benchmark_value = result.get("current_value")
-                benchmark_note = result.get("message")
-                benchmark_xirr = benchmark_return
-                benchmark_missing_dates = result.get("missing_dates", [])
-                if result.get("status") != "available":
+                
+                if not levels:
+                    # TRI data not available for this benchmark
+                    required_dates = (
+                        {gross_flows[0].flow_date, valuation_date}
+                        if is_lump_sum
+                        else {
+                            item.flow_date
+                            for item in valid_flows
+                            if item.flow_date is not None
+                        }
+                        | {valuation_date}
+                    )
+                    benchmark_missing_dates = sorted(required_dates)
                     benchmark_comparison_status = "levels_missing"
-                elif benchmark_return is None:
-                    benchmark_comparison_status = "xirr_unavailable"
                     benchmark_note = (
-                        "The benchmark XIRR could not be solved from the available "
-                        "dates and levels."
+                        f"No local benchmark levels are imported for {benchmark_name}."
                     )
-                elif folio_comparison_return is None:
-                    benchmark_comparison_status = "folio_return_unavailable"
-                    benchmark_note = (
-                        "The folio XIRR is unavailable, so a comparison cannot be "
-                        "shown."
-                    )
+                    tri_coverage = None
                 else:
-                    benchmark_comparison_status = "available"
-                    benchmark_difference = (
-                        folio_comparison_return - benchmark_return
-                    )
+                    # TRI data exists and mapping is reviewed - proceed with comparison
+                    if is_lump_sum:
+                        comparison_method = "point_to_point"
+                        benchmark_return_type = "absolute"
+                        folio_comparison_return = metrics["absolute_return"]
+                        result = point_to_point_return(
+                            levels,
+                            gross_flows[0].flow_date,
+                            valuation_date,
+                        )
+                        benchmark_return = result.get("return")
+                        benchmark_note = result.get("message")
+                        benchmark_missing_dates = result.get("missing_dates", [])
+                        tri_coverage = result.get("tri_coverage")
+                        if result.get("status") != "available":
+                            benchmark_comparison_status = result.get("status", "levels_missing")
+                        elif folio_comparison_return is None:
+                            benchmark_comparison_status = "folio_return_unavailable"
+                            benchmark_note = (
+                                "The folio absolute return is unavailable, so a comparison "
+                                "cannot be shown."
+                            )
+                        else:
+                            benchmark_comparison_status = "available"
+                            benchmark_difference = (
+                                folio_comparison_return - benchmark_return
+                            )
+                    else:
+                        comparison_method = "cash_flow_xirr"
+                        benchmark_return_type = "xirr"
+                        folio_comparison_return = metrics["xirr"]
+                        result = simulate_benchmark(
+                            metrics["cash_flows"], levels, valuation_date
+                        )
+                        benchmark_return = result.get("xirr")
+                        benchmark_value = result.get("current_value")
+                        benchmark_note = result.get("message")
+                        benchmark_xirr = benchmark_return
+                        benchmark_missing_dates = result.get("missing_dates", [])
+                        tri_coverage = result.get("tri_coverage")
+                        if result.get("status") != "available":
+                            benchmark_comparison_status = result.get("status", "levels_missing")
+                        elif benchmark_return is None:
+                            benchmark_comparison_status = "xirr_unavailable"
+                            benchmark_note = (
+                                "The benchmark XIRR could not be solved from the available "
+                                "dates and levels."
+                            )
+                        elif folio_comparison_return is None:
+                            benchmark_comparison_status = "folio_return_unavailable"
+                            benchmark_note = (
+                                "The folio XIRR is unavailable, so a comparison cannot be "
+                                "shown."
+                            )
+                        else:
+                            benchmark_comparison_status = "available"
+                            benchmark_difference = (
+                                folio_comparison_return - benchmark_return
+                            )
 
         if benchmark_note and benchmark_comparison_status != "available":
             notes.append(benchmark_note)
@@ -496,6 +564,7 @@ def get_dashboard(db: Session) -> dict[str, Any]:
                     item.isoformat() for item in benchmark_missing_dates[:12]
                 ],
                 "benchmark_missing_date_count": len(benchmark_missing_dates),
+                "tri_coverage": tri_coverage,
                 "transaction_count": metrics["transaction_count"],
                 "switch_review_count": switch_review_count,
                 "missing_date_count": metrics["missing_date_count"],
