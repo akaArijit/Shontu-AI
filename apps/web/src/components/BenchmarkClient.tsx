@@ -990,11 +990,6 @@ export default function BenchmarkClient() {
 
   const [unmappedSelected, setUnmappedSelected] = useState<Set<number>>(new Set());
 
-  const [unmappedBulkBenchmark, setUnmappedBulkBenchmark] = useState("");
-
-  const [unmappedSearchQuery, setUnmappedSearchQuery] = useState("");
-
-  const [unmappedRowEdit, setUnmappedRowEdit] = useState<{ schemeId: number; benchmark: string } | null>(null);
 
 
 
@@ -1195,30 +1190,9 @@ export default function BenchmarkClient() {
 
 
   const filteredUnmappedMappings = useMemo(() => {
-
     if (!mappings) return [];
-
-    const search = unmappedSearchQuery.trim().toLowerCase();
-
-    return unmappedMappings.filter((item) => {
-
-      if (!search) return true;
-
-      return (
-
-        item.scheme_name.toLowerCase().includes(search) ||
-
-        item.normalized_scheme_name.toLowerCase().includes(search) ||
-
-        item.suggested_benchmark?.toLowerCase().includes(search) ||
-
-        item.suggestion_keyword?.toLowerCase().includes(search)
-
-      );
-
-    });
-
-  }, [unmappedMappings, unmappedSearchQuery]);
+    return unmappedMappings;
+  }, [unmappedMappings]);
 
 
 
@@ -1323,8 +1297,6 @@ export default function BenchmarkClient() {
     setError(null);
 
     setNotice(null);
-
-    setUnmappedRowEdit(null);
 
     try {
 
@@ -1681,28 +1653,6 @@ export default function BenchmarkClient() {
   }
 
 
-
-  async function handleUnmappedBulkApplyFromDropdown() {
-
-    if (unmappedSelected.size === 0) {
-
-      setError("Select at least one unmapped scheme before applying a benchmark.");
-
-      return;
-
-    }
-
-    if (!unmappedBulkBenchmark) {
-
-      setError("Choose a benchmark to apply to the selected unmapped schemes.");
-
-      return;
-
-    }
-
-    await handleUnmappedBulkApply(unmappedBulkBenchmark);
-
-  }
 
 
 
@@ -2294,11 +2244,11 @@ export default function BenchmarkClient() {
 
                   disabled={
 
-                    busy || unmappedSelected.size === 0 || !unmappedBulkBenchmark
+                    busy || unmappedSelected.size === 0
 
                   }
 
-                  onClick={() => void handleUnmappedBulkApplyFromDropdown()}
+                  onClick={() => void handleUnmappedBulkApply(mappings?.available_benchmarks?.[0] || "")}
 
                   title="Apply one benchmark to every selected unmapped scheme and all of their folios"
 
