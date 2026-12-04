@@ -586,9 +586,6 @@ function MappingRow({
 
   const [editValue, setEditValue] = useState(item.benchmark_name);
 
-  const [isEditing, setIsEditing] = useState(false);
-
-
 
   const handleSave = () => {
 
@@ -598,27 +595,8 @@ function MappingRow({
 
     }
 
-    setIsEditing(false);
-
   };
 
-
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-
-    if (e.key === "Enter") {
-
-      handleSave();
-
-    } else if (e.key === "Escape") {
-
-      setEditValue(item.benchmark_name);
-
-      setIsEditing(false);
-
-    }
-
-  };
 
 
 
@@ -626,11 +604,13 @@ function MappingRow({
 
     <tr
 
-      className={`align-top transition-colors ${
+      className={
 
-        selected ? "bg-copper-500/[0.07]" : "hover:bg-parchment-50/[0.035]"
+        "align-top transition-colors " +
 
-      }`}
+        (selected ? "bg-copper-500/[0.07]" : "hover:bg-parchment-50/[0.035]")
+
+      }
 
     >
 
@@ -682,71 +662,17 @@ function MappingRow({
 
       <td className="min-w-[280px] px-4 py-4">
 
-        {isEditing ? (
+        <SearchableSelect
 
-          <SearchableSelect
+          options={options}
 
-            options={options}
+          value={editValue}
 
-            value={editValue}
+          onChange={setEditValue}
 
-            onChange={setEditValue}
+          placeholder="Search benchmark&hellip;"
 
-            placeholder="Search benchmark&hellip;"
-
-          />
-
-        ) : (
-
-          <div className="flex items-center gap-2">
-
-            <p className="text-sm text-parchment-100">{item.benchmark_name || "&mdash;"}</p>
-
-            {item.suggested_benchmark && item.review_status !== "reviewed" && (
-
-              <button
-
-                className="btn-secondary px-2 py-1 text-[10px]"
-
-                onClick={() => {
-
-                  setEditValue(item.suggested_benchmark!);
-
-                  setIsEditing(true);
-
-                }}
-
-                type="button"
-
-              >
-
-                Use suggestion
-
-              </button>
-
-            )}
-
-            {item.review_status !== "reviewed" && (
-
-              <button
-
-                className="btn-secondary px-2 py-1 text-[10px]"
-
-                onClick={() => setIsEditing(true)}
-
-                type="button"
-
-              >
-
-                Edit
-
-              </button>
-
-            )}
-
-          </div>
-
-        )}
+        />
 
         {item.suggested_benchmark && item.review_status !== "reviewed" && (
 
@@ -762,9 +688,9 @@ function MappingRow({
 
               {item.suggestion_keyword
 
-                ? `Matched &ldquo;${item.suggestion_keyword}&rdquo; in the scheme name.`
+                ? "Matched " + item.suggestion_keyword + " in the scheme name."
 
-                : `${item.suggestion_source ?? "Automatic suggestion"} from the import.`}
+                : "Automatic suggestion from the import."}
 
             </p>
 
@@ -802,25 +728,21 @@ function MappingRow({
 
       <td className="px-4 py-4 text-right">
 
-        {isEditing ? (
+        <button
 
-          <button
+          className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs"
 
-            className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs"
+          disabled={busy || !editValue.trim() || editValue === item.benchmark_name}
 
-            disabled={busy}
+          onClick={handleSave}
 
-            onClick={handleSave}
+          type="button"
 
-            type="button"
+        >
 
-          >
+          Save
 
-            Save
-
-          </button>
-
-        ) : null}
+        </button>
 
       </td>
 
@@ -829,6 +751,7 @@ function MappingRow({
   );
 
 }
+
 
 
 
