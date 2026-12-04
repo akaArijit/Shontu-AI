@@ -1226,6 +1226,10 @@ export default function BenchmarkClient() {
 
           coverage: result.coverage,
 
+          folios_moved_out_of_unmapped: result.folios_moved_out_of_unmapped,
+
+          unmapped_folios: result.unmapped_folios,
+
         }),
 
       );
@@ -1320,6 +1324,10 @@ export default function BenchmarkClient() {
 
           coverage: result.coverage,
 
+          folios_moved_out_of_unmapped: result.folios_moved_out_of_unmapped,
+
+          unmapped_folios: result.unmapped_folios,
+
         }),
 
       );
@@ -1378,7 +1386,7 @@ export default function BenchmarkClient() {
 
       );
 
-      setMappings((current) => mergeChangeResult(current, result));
+      await load(false);
 
       setNotice(
 
@@ -1438,7 +1446,7 @@ export default function BenchmarkClient() {
 
       const result = await api.acceptBenchmarkSuggestions(schemeIds);
 
-      setMappings((current) => mergeChangeResult(current, result));
+      await load(false);
 
       const accepted = result.accepted_schemes ?? result.updated_schemes;
 
@@ -1496,7 +1504,7 @@ export default function BenchmarkClient() {
 
       const result = await api.acceptHighConfidenceSuggestions();
 
-      setMappings((current) => mergeChangeResult(current, result));
+      await load(false);
 
       const accepted = result.accepted_schemes ?? result.updated_schemes;
 
@@ -1618,7 +1626,7 @@ export default function BenchmarkClient() {
 
       );
 
-      setMappings((current) => mergeChangeResult(current, result));
+      await load(false);
 
       setNotice(
 
