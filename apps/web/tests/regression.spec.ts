@@ -38,8 +38,9 @@ test.describe('MFD Dashboard Regression Suite', () => {
     // Load demo data before each test
     console.log('Loading demo data...');
     await loadDemoData(page);
-    console.log('Demo data loaded, navigating to page...');
+    console.log('Demo data loaded, setting API key in localStorage...');
     await page.goto(BASE_URL);
+    await page.evaluate(() => localStorage.setItem('mfd_api_key', 'mfd_local_dev_key_12345678901234567890123456789012'));
     await page.waitForLoadState('networkidle');
     console.log('Page loaded, waiting for content...');
     await waitForContent(page);
@@ -110,18 +111,14 @@ test.describe('MFD Dashboard Regression Suite', () => {
     // Check unmapped schemes section exists
     await expect(page.locator('#unmapped-schemes')).toBeVisible();
     
-    // Check that unmapped schemes have a benchmark selector
+    // Check that unmapped schemes have a benchmark selector and Save button
     const unmappedRows = page.locator('#unmapped-schemes tbody tr');
     const count = await unmappedRows.count();
     expect(count).toBeGreaterThan(0);
 
-    // Click "Add benchmark" or "Use suggestion" button on first unmapped row
     const firstRow = unmappedRows.first();
-    const editButton = firstRow.locator('button:has-text("Add benchmark"), button:has-text("Use suggestion")').first();
-    await expect(editButton).toBeVisible();
-    await editButton.click();
-
-    // Verify SearchableSelect (benchmark dropdown) appears
+    
+    // Verify SearchableSelect (benchmark dropdown) is visible
     await expect(firstRow.locator('[role="combobox"], input[placeholder*="Search benchmark"]')).toBeVisible();
 
     // Verify Save button appears and is enabled
