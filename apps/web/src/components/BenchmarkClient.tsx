@@ -846,12 +846,6 @@ function UnmappedMappingRow({
 
   selected,
 
-  isEditing,
-
-  onEditStart,
-
-  onEditCancel,
-
 }: {
 
   busy: boolean;
@@ -866,59 +860,21 @@ function UnmappedMappingRow({
 
   selected: boolean;
 
-  isEditing: boolean;
-
-  onEditStart: (benchmark: string) => void;
-
-  onEditCancel: () => void;
-
 }) {
 
   const [editValue, setEditValue] = useState(item.suggested_benchmark || "");
 
 
-
   const handleSave = () => {
-
-    console.log("[UnmappedMappingRow] handleSave called, editValue:", editValue, "scheme:", item.scheme_name);
 
     if (editValue.trim()) {
 
-      console.log("[UnmappedMappingRow] calling onSave with:", item.scheme_id, editValue.trim());
-
       onSave(item.scheme_id, editValue.trim());
 
-    } else {
-
-      console.log("[UnmappedMappingRow] editValue is empty, not saving");
-
-    }
-
-    onEditCancel();
-
-  };
-
-
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-
-    if (e.key === "Enter") {
-
-      handleSave();
-
-    } else if (e.key === "Escape") {
-
-      setEditValue(item.suggested_benchmark || "");
-
-      onEditCancel();
-
     }
 
   };
 
-
-
-  const saveDisabled = busy || !editValue.trim();
 
 
 
@@ -926,11 +882,13 @@ function UnmappedMappingRow({
 
     <tr
 
-      className={`align-top transition-colors ${
+      className={
 
-        selected ? "bg-copper-500/[0.07]" : "hover:bg-parchment-50/[0.035]"
+        "align-top transition-colors " +
 
-      }`}
+        (selected ? "bg-copper-500/[0.07]" : "hover:bg-parchment-50/[0.035]")
+
+      }
 
     >
 
@@ -982,67 +940,19 @@ function UnmappedMappingRow({
 
       <td className="min-w-[280px] px-4 py-4">
 
-        {isEditing ? (
+        <SearchableSelect
 
-          <SearchableSelect
+          options={options}
 
-            options={options}
+          value={editValue}
 
-            value={editValue}
+          onChange={setEditValue}
 
-            onChange={setEditValue}
+          placeholder="Search benchmark&hellip;"
 
-            placeholder="Search benchmark&hellip;"
+        />
 
-          />
-
-        ) : (
-
-          <div className="flex items-center gap-2">
-
-            <p className="text-sm text-parchment-100">
-
-              {item.suggested_benchmark ? (
-
-                <span className="font-medium text-amber-300">{item.suggested_benchmark}</span>
-
-              ) : (
-
-                <span className="text-parchment-400">&mdash;</span>
-
-              )}
-
-            </p>
-
-            {!isEditing && (
-
-              <button
-
-                className="btn-secondary px-2 py-1 text-[10px]"
-
-                onClick={() => {
-
-                  setEditValue(item.suggested_benchmark || "");
-
-                  onEditStart(item.suggested_benchmark || "");
-
-                }}
-
-                type="button"
-
-              >
-
-                {item.suggested_benchmark ? "Use suggestion" : "Add benchmark"}
-
-              </button>
-
-            )}
-
-          </div>
-
-        )}
-
-        {item.suggested_benchmark && item.review_status !== "reviewed" && !isEditing && (
+        {item.suggested_benchmark && item.review_status !== "reviewed" && (
 
           <div className="mt-2 rounded-lg border border-amber-400/25 bg-amber-400/[0.07] px-2.5 py-2">
 
@@ -1100,47 +1010,21 @@ function UnmappedMappingRow({
 
       <td className="px-4 py-4 text-right">
 
-        {isEditing ? (
+        <button
 
-          <button
+          className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs"
 
-            className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs"
+          disabled={busy || !editValue.trim()}
 
-            disabled={busy || !editValue.trim()}
+          onClick={handleSave}
 
-            onClick={handleSave}
+          type="button"
 
-            type="button"
+        >
 
-          >
+          Save
 
-            Save
-
-          </button>
-
-        ) : (
-
-          <button
-
-            className="btn-secondary px-2 py-1 text-[10px]"
-
-            onClick={() => {
-
-              setEditValue(item.suggested_benchmark || "");
-
-              onEditStart(item.suggested_benchmark || "");
-
-            }}
-
-            type="button"
-
-          >
-
-            {item.suggested_benchmark ? "Use suggestion" : "Add benchmark"}
-
-          </button>
-
-        )}
+        </button>
 
       </td>
 
@@ -1149,6 +1033,7 @@ function UnmappedMappingRow({
   );
 
 }
+
 
 
 
@@ -2651,16 +2536,6 @@ export default function BenchmarkClient() {
                       options={mappings?.available_benchmarks ?? []}
 
                       selected={unmappedSelected.has(item.scheme_id)}
-
-                      isEditing={unmappedRowEdit?.schemeId === item.scheme_id}
-
-                      onEditStart={(benchmark) =>
-
-                        setUnmappedRowEdit({ schemeId: item.scheme_id, benchmark })
-
-                      }
-
-                      onEditCancel={() => setUnmappedRowEdit(null)}
 
                     />
 
