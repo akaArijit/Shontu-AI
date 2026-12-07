@@ -80,11 +80,11 @@ export function SearchableSelect({
             if (match) onChange(match);
           }}
           onKeyDown={handleKeyDown}
-          onFocus={() => setOpen(true)}
+          onFocus={() => { setOpen(true); setFilter(value || ""); }}
           onBlur={handleBlur}
           autoComplete="off"
         />
-        {open && filter && (
+        {open && (
           <ul
             className="absolute z-10 w-full mt-1 max-h-60 overflow-auto rounded-lg border border-warm-100/20 bg-ink-900/95 shadow-lg"
             role="listbox"

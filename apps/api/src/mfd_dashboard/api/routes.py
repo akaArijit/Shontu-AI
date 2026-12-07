@@ -67,6 +67,7 @@ from mfd_dashboard.benchmark_mappings import (
 )
 from mfd_dashboard.benchmarks import benchmark_names
 from mfd_dashboard.business_review import get_business_review
+from mfd_dashboard.core.config import get_config
 from mfd_dashboard.core.paths import UPLOADS_DIR
 from mfd_dashboard.core.settings import API_PREFIX
 from mfd_dashboard.dashboard import get_dashboard
@@ -1265,6 +1266,14 @@ def import_confirm(
     db: Session = Depends(get_db),
     current_user = Depends(require_admin),
 ) -> dict:
+    # Check if import is locked via configuration
+    config = get_config()
+    if config.import_locked:
+        raise HTTPException(
+            status_code=403,
+            detail="Import confirmation is disabled. This system is locked for import. Use the demo data endpoint (/api/v1/demo/load) instead."
+        )
+    
     # Apply rate limiting
     rate_limit_headers = apply_rate_limit(request, "/imports/{import_id}/confirm")
     

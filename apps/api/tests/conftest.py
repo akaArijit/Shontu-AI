@@ -24,6 +24,8 @@ os.environ["MFD_DATABASE_URL"] = (
 )
 # Disable masking in test environment so tests can use real values
 os.environ["MFD_DISABLE_MASKING"] = "1"
+# Enable import for tests that need it (default unlocked for test environment)
+os.environ["IMPORT_LOCKED"] = "false"
 
 from mfd_dashboard.auth import create_api_key_for_user, create_initial_admin  # noqa: E402
 from mfd_dashboard.password_security import hash_password  # noqa: E402
@@ -151,3 +153,24 @@ def viewer_client(viewer_api_key):
     with TestClient(_test_app) as test_client:
         test_client.headers.update({"X-API-Key": viewer_api_key})
         yield test_client
+
+
+@pytest.fixture
+def locked_import_client(admin_api_key):
+    """Client with import locked - for testing 403 behavior."""
+    # Create a new app with import locked
+    import os
+    os.environ["IMPORT_LOCKED"] = "true"
+    from mfd_dashboard.core.config import set_config, load_config
+    set_config(load_config())
+    
+    from mfd_dashboard.main import create_app
+    locked_app = create_app()
+    
+    with TestClient(locked_app) as test_client:
+        test_client.headers.update({"X-API-Key": admin_api_key})
+        yield test_client
+    
+    # Restore unlocked config
+    os.environ["IMPORT_LOCKED"] = "false"
+    set_config(load_config())

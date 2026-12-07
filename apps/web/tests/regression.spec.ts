@@ -1,19 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
-
-const BASE_URL = 'http://localhost:3000';
-const API_URL = 'http://127.0.0.1:8000';
+import { API_KEY, API_URL, BASE_URL } from './test-config';
 
 // Helper to load demo data via API
 async function loadDemoData(page: Page) {
   const response = await page.request.post(`${API_URL}/api/v1/demo/load?replace=true`, {
-    headers: { 'X-API-Key': 'mfd_local_dev_key_12345678901234567890123456789012' }
+    headers: { 'X-API-Key': API_KEY }
   });
   expect(response.ok()).toBeTruthy();
 }
 
 async function resetData(page: Page) {
   const response = await page.request.post(`${API_URL}/api/v1/data/reset`, {
-    headers: { 'X-API-Key': 'mfd_local_dev_key_12345678901234567890123456789012' }
+    headers: { 'X-API-Key': API_KEY }
   });
   expect(response.ok()).toBeTruthy();
 }
@@ -40,7 +38,7 @@ test.describe('MFD Dashboard Regression Suite', () => {
     await loadDemoData(page);
     console.log('Demo data loaded, setting API key in localStorage...');
     await page.goto(BASE_URL);
-    await page.evaluate(() => localStorage.setItem('mfd_api_key', 'mfd_local_dev_key_12345678901234567890123456789012'));
+    await page.evaluate((key) => localStorage.setItem('mfd_api_key', key), API_KEY);
     await page.waitForLoadState('networkidle');
     console.log('Page loaded, waiting for content...');
     await waitForContent(page);
@@ -149,7 +147,7 @@ test.describe('MFD Dashboard Regression Suite', () => {
     if (initialCount > 0) {
       // Get the first unmapped scheme ID from the API
       const mappingsResponse = await page.request.get(`${API_URL}/api/v1/benchmark-mappings`, {
-        headers: { 'X-API-Key': 'mfd_local_dev_key_12345678901234567890123456789012' }
+        headers: { 'X-API-Key': API_KEY }
       });
       const mappingsData = await mappingsResponse.json();
       const unmappedScheme = mappingsData.mappings.find((m: any) => m.review_status === 'needs_mapping');
@@ -161,7 +159,7 @@ test.describe('MFD Dashboard Regression Suite', () => {
         const response = await page.request.patch(`${API_URL}/api/v1/benchmark-mappings/${schemeId}`, {
           headers: { 
             'Content-Type': 'application/json',
-            'X-API-Key': 'mfd_local_dev_key_12345678901234567890123456789012'
+            'X-API-Key': API_KEY
           },
           data: { benchmark_name: 'Nifty 50 TRI' }
         });

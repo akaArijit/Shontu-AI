@@ -107,6 +107,7 @@ class AppConfig:
     secret_key: str = ""
     api_key_prefix: str = "mfd_"
     api_key_length: int = 32
+    import_locked: bool = True  # When true, import confirmation is disabled
     
     database: DatabaseConfig = field(default_factory=lambda: DatabaseConfig(
         url=f"sqlite:///{DATABASE_PATH.as_posix()}"
@@ -172,6 +173,7 @@ def load_config() -> AppConfig:
         secret_key=os.getenv("MFD_SECRET_KEY", ""),
         api_key_prefix=os.getenv("MFD_API_KEY_PREFIX", "mfd_"),
         api_key_length=int(os.getenv("MFD_API_KEY_LENGTH", "32")),
+        import_locked=os.getenv("IMPORT_LOCKED", "true").lower() == "true",
         
         database=DatabaseConfig(
             url=os.getenv("MFD_DATABASE_URL", f"sqlite:///{DATABASE_PATH.as_posix()}"),

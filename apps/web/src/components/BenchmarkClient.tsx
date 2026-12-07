@@ -1208,31 +1208,7 @@ export default function BenchmarkClient() {
 
       const result = await api.updateBenchmarkMapping(item.scheme_id, value);
 
-      setMappings((current) =>
-
-        mergeChangeResult(current, {
-
-          mappings: (current?.mappings ?? []).map((row) =>
-
-            row.scheme_id === result.mapping.scheme_id ? result.mapping : row
-
-          ),
-
-          available_benchmarks: result.available_benchmarks,
-
-          summary: result.summary as BenchmarkMappingSummary,
-
-          status_summary: result.status_summary,
-
-          coverage: result.coverage,
-
-          folios_moved_out_of_unmapped: result.folios_moved_out_of_unmapped,
-
-          unmapped_folios: result.unmapped_folios,
-
-        }),
-
-      );
+      await load(false);
 
       setNotice(
 
@@ -1306,31 +1282,7 @@ export default function BenchmarkClient() {
 
       const result = await api.updateBenchmarkMapping(schemeId, benchmarkName);
 
-      setMappings((current) =>
-
-        mergeChangeResult(current, {
-
-          mappings: (current?.mappings ?? []).map((row) =>
-
-            row.scheme_id === result.mapping.scheme_id ? result.mapping : row
-
-          ),
-
-          available_benchmarks: result.available_benchmarks,
-
-          summary: result.summary as BenchmarkMappingSummary,
-
-          status_summary: result.status_summary,
-
-          coverage: result.coverage,
-
-          folios_moved_out_of_unmapped: result.folios_moved_out_of_unmapped,
-
-          unmapped_folios: result.unmapped_folios,
-
-        }),
-
-      );
+      await load(false);
 
       setNotice(
 

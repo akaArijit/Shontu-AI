@@ -414,6 +414,12 @@ def _parse_clients(table: Table, name: str) -> ParsedFile:
 
 
 def _parse_folios(table: Table, name: str) -> ParsedFile:
+    parsed = ParsedFile(
+        kind="folios",
+        name=name,
+        detected=table.detected("folios"),
+    )
+
     # Validate no unexpected sensitive columns
     sensitive_violations = validate_import_file_headers(table, "folios")
     for violation in sensitive_violations:
@@ -425,12 +431,6 @@ def _parse_folios(table: Table, name: str) -> ParsedFile:
             violation,
             "error",
         )
-
-    parsed = ParsedFile(
-        kind="folios",
-        name=name,
-        detected=table.detected("folios"),
-    )
     if table.missing_required:
         for field_name in table.missing_required:
             _add_issue(
