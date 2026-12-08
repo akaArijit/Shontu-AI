@@ -9,11 +9,9 @@ $ProjectRoot = "C:\Users\ariji\Desktop\Shontu AI\mfd-dashboard"
 $ApiDir = Join-Path $ProjectRoot "apps\api"
 $WebDir = Join-Path $ProjectRoot "apps\web"
 $LogsDir = Join-Path $ProjectRoot "logs"
-$ApiKey = "mfd_local_dev_key_12345678901234567890123456789012"
 $ApiUrl = "http://127.0.0.1:8000"
 $FrontendUrl = "http://localhost:3000"
-$ApiHealthUrl = "$ApiUrl/api/v1/health"
-$FrontendUrl = "http://localhost:3000"
+$ApiHealthUrl = "$ApiUrl/health"
 
 # Ensure logs directory exists
 if (-not (Test-Path $LogsDir)) {
@@ -73,7 +71,7 @@ if (Test-PortInUse -Port 8000) {
 } else {
     Write-Host "[INFO] Starting backend API on port 8000..." -ForegroundColor Yellow
     # Start backend with output redirected to log file
-    $backendProcess = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "cd /d `"$ApiDir`" && set PYTHONPATH=`$ApiDir` && python -m uvicorn src.mfd_dashboard.main:app --host 0.0.0.0 --port 8000" -PassThru -WindowStyle Hidden -RedirectStandardOutput $BackendLog
+    $backendProcess = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "cd /d `"$ApiDir`" && set PYTHONPATH=`$ApiDir\src` && python -m uvicorn mfd_dashboard.main:app --host 0.0.0.0 --port 8000" -PassThru -WindowStyle Hidden -RedirectStandardOutput $BackendLog
     Write-Host "[INFO] Backend process started (PID: $($backendProcess.Id)), logging to: $BackendLog" -ForegroundColor Green
 }
 
@@ -83,14 +81,13 @@ if (Test-PortInUse -Port 3000) {
     Write-Host "[INFO] Frontend already running on port 3000" -ForegroundColor Green
 } else {
     Write-Host "[INFO] Starting frontend dev server on port 3000..." -ForegroundColor Yellow
-    $env:NEXT_PUBLIC_API_KEY = "mfd_local_dev_key_12345678901234567890123456789012"
-    # Start frontend with output redirected to log file
+    # Start frontend with output redirected to log file (reads NEXT_PUBLIC_API_KEY from .env.local)
     $frontendProcess = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "cd /d `"$WebDir`" && npm run dev" -PassThru -WindowStyle Hidden -RedirectStandardOutput $FrontendLog
     Write-Host "[INFO] Frontend process started (PID: $($frontendProcess.Id)), logging to: $FrontendLog" -ForegroundColor Green
 }
 
 # Wait for backend health
-$backendHealthy = Wait-ForHealth -Url "$ApiHealthUrl" -Name "Backend API" -MaxAttempts 20 -DelaySeconds 3 -Headers @{"X-API-Key" = "mfd_local_dev_key_12345678901234567890123456789012"}
+$backendHealthy = Wait-ForHealth -Url "$ApiHealthUrl" -Name "Backend API" -MaxAttempts 20 -DelaySeconds 3
 
 # Wait for frontend
 $frontendHealthy = Wait-ForHealth -Url "http://localhost:3000" -Name "Frontend" -MaxAttempts 20 -DelaySeconds 3

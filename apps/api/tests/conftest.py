@@ -158,8 +158,8 @@ def viewer_client(viewer_api_key):
 @pytest.fixture
 def locked_import_client(admin_api_key):
     """Client with import locked - for testing 403 behavior."""
-    # Create a new app with import locked
     import os
+    # Create a new app with import locked
     os.environ["IMPORT_LOCKED"] = "true"
     from mfd_dashboard.core.config import set_config, load_config
     set_config(load_config())
@@ -173,4 +173,5 @@ def locked_import_client(admin_api_key):
     
     # Restore unlocked config
     os.environ["IMPORT_LOCKED"] = "false"
+    from mfd_dashboard.core.config import set_config, load_config
     set_config(load_config())

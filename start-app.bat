@@ -26,7 +26,7 @@ if %errorlevel% equ 0 (
     echo [INFO] Frontend already running on port 3000
 ) else (
     echo [INFO] Starting frontend dev server on port 3000...
-    start "MFD Dashboard - Frontend" cmd /k "cd /d "%WEB_DIR%" && set NEXT_PUBLIC_API_KEY=mfd_local_dev_key_12345678901234567890123456789012 && npm run dev"
+    start "MFD Dashboard - Frontend" cmd /k "cd /d "%WEB_DIR%" && npm run dev"
 )
 
 echo.
@@ -36,7 +36,7 @@ timeout /t 5 >nul
 REM Verify backend health
 echo [INFO] Checking backend health...
 for /l %%i in (1,1,10) do (
-    curl -s -o nul -w "%%{http_code}" -H "X-API-Key: mfd_local_dev_key_12345678901234567890123456789012" http://127.0.0.1:8000/api/v1/health 2>nul | findstr "200" >nul
+    curl -s -o nul -w "%%{http_code}" http://127.0.0.1:8000/health 2>nul | findstr "200" >nul
     if !errorlevel! equ 0 (
         echo [SUCCESS] Backend API is healthy
         goto :frontend_check
