@@ -4,15 +4,15 @@
 
 ▲ Next.js 16.4.6 (Turbopack)
 - Local:         http://localhost:3000
-- Network:       http://10.146.218.242:3000
+- Network:       http://10.121.247.242:3000
 - Environments: .env.local, .env
-✓ Ready in 525ms
-✓ Running next.config.js took 25ms
+✓ Ready in 1157ms
+✓ Running next.config.js took 78ms
 
- GET / 200 in 614ms (next.js: 308ms, application-code: 306ms)
- GET / 200 in 42ms (next.js: 1.4ms, application-code: 40ms)
- GET /benchmarks 200 in 38ms (next.js: 8ms, application-code: 30ms)
- GET /graph 200 in 28ms (next.js: 7ms, application-code: 21ms)
- GET / 200 in 18ms (next.js: 1.7ms, application-code: 16ms)
- GET /benchmarks 200 in 15ms (next.js: 1.5ms, application-code: 13ms)
- GET /graph 200 in 17ms (next.js: 1.6ms, application-code: 15ms)
+ GET / 200 in 462ms (next.js: 240ms, application-code: 222ms)
+ GET / 200 in 43ms (next.js: 1.5ms, application-code: 41ms)
+ GET / 200 in 36ms (next.js: 1.5ms, application-code: 34ms)
+ GET /benchmarks 200 in 107ms (next.js: 30ms, application-code: 77ms)
+ GET /graph 200 in 83ms (next.js: 26ms, application-code: 57ms)
+ GET / 200 in 58ms (next.js: 5ms, application-code: 53ms)
+ GET / 200 in 28ms (next.js: 1.5ms, application-code: 27ms)

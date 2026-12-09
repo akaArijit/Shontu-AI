@@ -135,7 +135,7 @@ SENSITIVE_OUTPUT_FIELDS = {
     "resolution_timestamp",
     "source_file",
     "source_sheet_name",
-    "import_id",
+    # import_id must NOT be masked - it's needed for the confirm endpoint
     "uploaded_at",
     "confirmed_at",
     "file_checksum",

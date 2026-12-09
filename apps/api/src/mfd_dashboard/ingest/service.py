@@ -1313,6 +1313,7 @@ def _build_plan(
     parsed: dict[str, ParsedFile],
     files: dict[str, tuple[str, FileSource]],
     db: Session,
+    skip_existing_duplicate_check: bool = False,
 ) -> dict[str, Any]:
     clients: list[ParsedClient] = parsed["clients"].records
     issues: list[Issue] = [
@@ -2193,8 +2194,9 @@ def _build_plan(
     # Detect duplicate transactions within the import
     transaction_rows, duplicate_groups = detect_duplicates_in_import(transaction_rows)
 
-    # Detect duplicates against existing snapshot transactions
-    transaction_rows = detect_duplicates_against_existing(db, transaction_rows)
+    # Detect duplicates against existing snapshot transactions (skip for preview to speed it up)
+    if not skip_existing_duplicate_check:
+        transaction_rows = detect_duplicates_against_existing(db, transaction_rows)
 
     # Check if can confirm (orphan transactions block confirmation unless quarantine is enabled)
     orphan_check = check_can_confirm_with_orphans(
@@ -2407,7 +2409,7 @@ def build_preview(files: dict[str, tuple[str, FileSource]], db: Session) -> dict
             detected=detected,
             supplied=False,
         )
-    return _build_plan(parsed, files, db)
+    return _build_plan(parsed, files, db, skip_existing_duplicate_check=True)
 
 
 PREVIEW_HEAVY_KEYS = {
