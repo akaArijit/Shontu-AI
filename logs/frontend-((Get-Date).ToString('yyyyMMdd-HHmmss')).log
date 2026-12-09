@@ -6,13 +6,22 @@
 - Local:         http://localhost:3000
 - Network:       http://10.121.247.242:3000
 - Environments: .env.local, .env
-✓ Ready in 1157ms
-✓ Running next.config.js took 78ms
+✓ Ready in 536ms
+✓ Running next.config.js took 26ms
 
- GET / 200 in 462ms (next.js: 240ms, application-code: 222ms)
- GET / 200 in 43ms (next.js: 1.5ms, application-code: 41ms)
- GET / 200 in 36ms (next.js: 1.5ms, application-code: 34ms)
- GET /benchmarks 200 in 107ms (next.js: 30ms, application-code: 77ms)
- GET /graph 200 in 83ms (next.js: 26ms, application-code: 57ms)
- GET / 200 in 58ms (next.js: 5ms, application-code: 53ms)
- GET / 200 in 28ms (next.js: 1.5ms, application-code: 27ms)
+ GET / 200 in 299ms (next.js: 156ms, application-code: 143ms)
+ GET / 200 in 27ms (next.js: 2ms, application-code: 25ms)
+ GET / 200 in 26ms (next.js: 1.3ms, application-code: 25ms)
+[BenchmarkClient] Component body executing
+ GET /benchmarks 200 in 214ms (next.js: 25ms, application-code: 189ms)
+[BenchmarkClient] Component body executing
+ GET /benchmarks 200 in 26ms (next.js: 1.0ms, application-code: 25ms)
+[BenchmarkClient] Component body executing
+ GET /benchmarks 200 in 25ms (next.js: 1.0ms, application-code: 24ms)
+[BenchmarkClient] Component body executing
+ GET /benchmarks 200 in 22ms (next.js: 0.8ms, application-code: 21ms)
+ GET / 200 in 19ms (next.js: 0.8ms, application-code: 18ms)
+ GET / 200 in 20ms (next.js: 1.1ms, application-code: 19ms)
+ GET / 200 in 22ms (next.js: 1.0ms, application-code: 21ms)
+  Reload env: .env.local
+ GET / 200 in 282ms (next.js: 201ms, application-code: 81ms)

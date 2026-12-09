@@ -104,19 +104,19 @@ test.describe('Step 1: Upload, Preview, Import Flow', () => {
     console.log(`Preview elapsed: ${previewElapsed}ms`);
     
     // Assert preview budget: under 500ms
-    expect(previewElapsed).toBeLessThan(500, `Preview took ${previewElapsed}ms, expected < 500ms`);
+    expect(previewElapsed).toBeLessThan(500);
 
     // Verify preview shows data
     await expect(page.locator('text=Preview').first()).toBeVisible();
-    await expect(page.locator('text=clients', { ignoreCase: true }).first()).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('text=folios', { ignoreCase: true }).first()).toBeVisible();
-    await expect(page.locator('text=portfolio', { ignoreCase: true }).first()).toBeVisible();
-    await expect(page.locator('text=transactions', { ignoreCase: true }).first()).toBeVisible();
+    await expect(page.locator('text=/clients/i').first()).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('text=/folios/i').first()).toBeVisible();
+    await expect(page.locator('text=/portfolio/i').first()).toBeVisible();
+    await expect(page.locator('text=/transactions/i').first()).toBeVisible();
 
     // Check for any blocking errors in preview
     const blockingErrors = page.locator('text="Preview has blocking errors"');
     const blockingErrorCount = await blockingErrors.count();
-    expect(blockingErrorCount).toBe(0, 'Preview should not have blocking errors for valid demo files');
+    expect(blockingErrorCount).toBe(0);
 
     // Click Import/Confirm button (in preview panel)
     const importButton = page.locator('button:has-text("Confirm import and replace snapshot"), button:has-text("Saving")').first();
@@ -155,40 +155,40 @@ test.describe('Step 1: Upload, Preview, Import Flow', () => {
     }
     
     // Wait for dashboard data to appear (clients/folios/transactions counts)
-    await page.waitForSelector('text=Clients', { state: 'visible', timeout: 15000 });
-    await page.waitForSelector('text=Folios', { state: 'visible', timeout: 5000 });
-    await page.waitForSelector('text=Transactions', { state: 'visible', timeout: 5000 });
+    await page.waitForSelector('text=/Clients/i', { state: 'visible', timeout: 15000 });
+    await page.waitForSelector('text=/Folios/i', { state: 'visible', timeout: 5000 });
+    await page.waitForSelector('text=/Transactions/i', { state: 'visible', timeout: 5000 });
     
     const importElapsed = Date.now() - importStart;
     console.log(`Import elapsed: ${importElapsed}ms`);
     
     // Assert import budget: under 1s for real files
-    expect(importElapsed).toBeLessThan(1000, `Import took ${importElapsed}ms, expected < 1000ms`);
-
+    expect(importElapsed).toBeLessThan(1000);
+    
     console.log('Import successful!');
-
+    
     // Verify data appears on Dashboard
     await page.goto(BASE_URL);
     await waitForContent(page);
     
-    await expect(page.locator('text=Clients').first()).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('text=Folios').first()).toBeVisible();
-    await expect(page.locator('text=Transactions').first()).toBeVisible();
-
+    await expect(page.locator('text=/Clients/i').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('text=/Folios/i').first()).toBeVisible();
+    await expect(page.locator('text=/Transactions/i').first()).toBeVisible();
+    
     // Get dashboard counts
-    const dashboardClients = await page.locator('text=Clients').first().locator('..').textContent();
-    const dashboardFolios = await page.locator('text=Folios').first().locator('..').textContent();
-    const dashboardTransactions = await page.locator('text=Transactions').first().locator('..').textContent();
+    const dashboardClients = await page.locator('text=/Clients/i').first().locator('..').textContent();
+    const dashboardFolios = await page.locator('text=/Folios/i').first().locator('..').textContent();
+    const dashboardTransactions = await page.locator('text=/Transactions/i').first().locator('..').textContent();
     console.log('Dashboard counts:', { dashboardClients, dashboardFolios, dashboardTransactions });
-
+    
     // Verify data appears on Benchmarks page
     await page.goto(`${BASE_URL}/benchmarks`);
     await waitForContent(page);
     
     await expect(page.locator('#unmapped-schemes')).toBeVisible({ timeout: 10000 });
-    const benchmarksUnmapped = await page.locator('text=unmapped scheme', { ignoreCase: true }).count();
+    const benchmarksUnmapped = await page.locator('text=/unmapped scheme/i').count();
     console.log('Benchmarks unmapped count:', benchmarksUnmapped);
-
+    
     // Verify data appears on Graph page
     await page.goto(`${BASE_URL}/graph`);
     await waitForContent(page);

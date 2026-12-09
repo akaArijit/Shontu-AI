@@ -546,6 +546,14 @@ async def benchmark_levels_refresh(
             "enqueued": 0,
             "jobs": [],
             "message": "No benchmarks with reviewed mappings to fetch",
+            "succeeded": 0,
+            "failed": 0,
+            "attempted": 0,
+            "date_range": {"from": "", "to": ""},
+            "stats": {"created": 0, "updated": 0, "skipped": 0},
+            "unsupported": [],
+            "benchmarks": [],
+            "errors": [],
         }
 
     jobs = []

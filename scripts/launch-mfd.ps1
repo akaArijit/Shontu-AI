@@ -70,7 +70,8 @@ if (Test-PortInUse -Port 8000) {
     Write-Host "[INFO] Backend already running on port 8000" -ForegroundColor Green
 } else {
     Write-Host "[INFO] Starting backend API on port 8000..." -ForegroundColor Yellow
-    # Start backend with output redirected to log file
+    # Start backend with output redirected to log file (IMPORT_LOCKED=false for demo)
+    $env:IMPORT_LOCKED = "false"
     $backendProcess = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "cd /d `"$ApiDir`" && set PYTHONPATH=`$ApiDir\src` && python -m uvicorn mfd_dashboard.main:app --host 0.0.0.0 --port 8000" -PassThru -WindowStyle Hidden -RedirectStandardOutput $BackendLog
     Write-Host "[INFO] Backend process started (PID: $($backendProcess.Id)), logging to: $BackendLog" -ForegroundColor Green
 }

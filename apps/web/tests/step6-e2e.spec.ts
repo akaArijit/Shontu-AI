@@ -101,7 +101,7 @@ test.describe('Step 6: End-to-End Cold Start Flow (Steps 1-5)', () => {
 
     // Verify preview shows data
     await expect(page.locator('text=Preview').first()).toBeVisible();
-    await expect(page.locator('text=clients', { ignoreCase: true }).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('text=/clients/i').first()).toBeVisible({ timeout: 5000 });
 
     // Click Import/Confirm
     const importButton = page.locator('button:has-text("Confirm import"), button:has-text("Import"), button:has-text("Save")').first();

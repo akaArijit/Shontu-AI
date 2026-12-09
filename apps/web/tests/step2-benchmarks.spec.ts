@@ -89,7 +89,7 @@ test.describe('Step 2: Benchmarks Page - Box A (mapped) and Box B (unmapped)', (
       
       const elapsed = Date.now() - startTime;
       console.log(`Apply all high confidence elapsed: ${elapsed}ms`);
-      expect(elapsed).toBeLessThan(1500, 'Apply all should complete in under 1.5s');
+      expect(elapsed).toBeLessThan(1500);
       
       // Check for "N applied" feedback
       const feedback = page.locator('text=/applied/i, text=/mapped/i, text=/updated/i').first();
@@ -127,7 +127,7 @@ test.describe('Step 2: Benchmarks Page - Box A (mapped) and Box B (unmapped)', (
       
       const elapsed = Date.now() - startTime;
       console.log(`Accept suggestion elapsed: ${elapsed}ms`);
-      expect(elapsed).toBeLessThan(1000, 'Accept suggestion should complete in under 1s');
+      expect(elapsed).toBeLessThan(1000);
       
       // Row should move from B to A
       const unmappedCountAfterAccept = await page.locator('#unmapped-schemes tbody tr').count();
