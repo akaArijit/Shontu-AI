@@ -1,50 +1,58 @@
-INFO:     127.0.0.1:50603 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:50163 - "OPTIONS /api/v1/dashboard HTTP/1.1" 200 OK
-INFO:     127.0.0.1:50163 - "GET /api/v1/dashboard HTTP/1.1" 200 OK
-INFO:     127.0.0.1:52381 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:52381 - "GET /v1/models HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:52373 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:52373 - "GET /v1/models HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:64024 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:64024 - "GET /v1/models HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:57001 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:57001 - "GET /v1/models HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:58273 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58273 - "GET /v1/models HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:62531 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62531 - "GET /v1/models HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:62532 - "POST /api/v1/data/reset HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62532 - "POST /api/v1/demo/load?replace=true HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62540 - "GET /api/v1/dashboard HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62542 - "GET /api/v1/benchmarks/levels HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62540 - "GET /api/v1/benchmark-mappings HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62540 - "POST /api/v1/benchmark-mappings/accept-high-confidence HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62542 - "GET /api/v1/benchmarks/levels HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62540 - "GET /api/v1/benchmark-mappings HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62542 - "GET /api/v1/benchmarks/levels HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62540 - "GET /api/v1/benchmark-mappings HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62542 - "GET /api/v1/benchmarks/levels HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62540 - "GET /api/v1/benchmark-mappings HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62542 - "GET /api/v1/benchmarks/levels HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62540 - "GET /api/v1/benchmark-mappings HTTP/1.1" 200 OK
-INFO:     127.0.0.1:62548 - "POST /api/v1/data/reset HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54074 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54074 - "GET /v1/models HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:54075 - "POST /api/v1/data/reset HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54075 - "POST /api/v1/demo/load?replace=true HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54083 - "OPTIONS /api/v1/dashboard HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54083 - "GET /api/v1/dashboard HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54075 - "POST /api/v1/data/reset HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54083 - "OPTIONS /api/v1/dashboard HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54084 - "GET /api/v1/dashboard HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54084 - "OPTIONS /api/v1/imports/preview HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54084 - "POST /api/v1/imports/preview HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54084 - "OPTIONS /api/v1/imports/f9538b23413a423cb2f94208c6f1a43b/confirm HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54083 - "POST /api/v1/imports/f9538b23413a423cb2f94208c6f1a43b/confirm HTTP/1.1" 403 Forbidden
-INFO:     127.0.0.1:54083 - "OPTIONS /api/v1/dashboard HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54084 - "GET /api/v1/dashboard HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60845 - "POST /api/v1/data/reset HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60846 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60846 - "GET /v1/models HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:60849 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60849 - "GET /v1/models HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:53029 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55378 - "OPTIONS /api/v1/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55378 - "GET /api/v1/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52762 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52762 - "GET /v1/models HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:62423 - "OPTIONS /api/v1/imports/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62423 - "POST /api/v1/imports/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56550 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56550 - "GET /v1/models HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:51400 - "OPTIONS /api/v1/benchmark-mappings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60038 - "OPTIONS /api/v1/benchmarks/levels HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65370 - "GET /api/v1/benchmarks/levels HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51400 - "GET /api/v1/benchmark-mappings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51400 - "OPTIONS /api/v1/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65370 - "GET /api/v1/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63577 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63577 - "GET /v1/models HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:60769 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60769 - "GET /v1/models HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:53314 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53314 - "GET /v1/models HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:49671 - "OPTIONS /api/v1/benchmark-mappings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50849 - "OPTIONS /api/v1/benchmarks/levels HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55466 - "GET /api/v1/benchmarks/levels HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49671 - "GET /api/v1/benchmark-mappings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55467 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55467 - "GET /v1/models HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56267 - "OPTIONS /api/v1/benchmark-mappings/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56267 - "PATCH /api/v1/benchmark-mappings/2 HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:56267 - "OPTIONS /api/v1/benchmarks/levels/refresh?years=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56925 - "POST /api/v1/benchmarks/levels/refresh?years=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56925 - "OPTIONS /api/v1/benchmark-mappings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56267 - "OPTIONS /api/v1/benchmarks/levels HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50417 - "GET /api/v1/benchmarks/levels HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56925 - "GET /api/v1/benchmark-mappings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56925 - "OPTIONS /api/v1/benchmark-graph HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50417 - "GET /api/v1/benchmark-graph HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53516 - "OPTIONS /api/v1/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53516 - "GET /api/v1/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50179 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50179 - "GET /v1/models HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:50178 - "OPTIONS /api/v1/demo/load?replace=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50178 - "POST /api/v1/demo/load?replace=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50178 - "OPTIONS /api/v1/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49718 - "GET /api/v1/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49718 - "OPTIONS /api/v1/benchmark-graph HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50178 - "GET /api/v1/benchmark-graph HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62458 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62458 - "GET /v1/models HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:54561 - "OPTIONS /api/v1/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54561 - "GET /api/v1/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58949 - "POST /api/v1/imports/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58947 - "OPTIONS /api/v1/benchmark-mappings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55796 - "OPTIONS /api/v1/benchmarks/levels HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62710 - "GET /api/v1/benchmarks/levels HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58947 - "GET /api/v1/benchmark-mappings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49750 - "OPTIONS /api/v1/benchmark-graph HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49750 - "GET /api/v1/benchmark-graph HTTP/1.1" 200 OK

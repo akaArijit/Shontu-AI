@@ -1279,7 +1279,7 @@ def import_confirm(
     if config.import_locked:
         raise HTTPException(
             status_code=403,
-            detail="Import confirmation is disabled. This system is locked for import. Use the demo data endpoint (/api/v1/demo/load) instead."
+            detail="Import is locked in this demo. Use the demo data endpoint (/api/v1/demo/load) instead."
         )
     
     # Apply rate limiting
